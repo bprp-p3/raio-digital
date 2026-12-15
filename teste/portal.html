@@ -203,12 +203,12 @@ const f0=v=>Math.round(v).toLocaleString('pt-BR'), f2=v=>(+v).toLocaleString('pt
 const regra=d=>d>='2026-05'?'Comando atual (desde mai/2026)':'Comando anterior (até abr/2026)';
 const pol=m=>CAD[m]||{g:'',n:m,c:'',a:9999,at:0};
 const nomeP=m=>{const p=pol(m);return (p.g?p.g+' ':'')+p.n};
-let S={modo:'tropa',aba:'ptropa',mat:'',mesG:''};
+let S={modo:'tropa',aba:'gat4',mat:'',mesG:''};
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
-function modo(m){S.modo=m;S.aba=m=='tropa'?'ptropa':'medida';document.getElementById('mTropa').classList.toggle('on',m=='tropa');document.getElementById('mP3').classList.toggle('on',m=='p3');document.getElementById('modoTxt').textContent=m=='p3'?'Área da P3':'Portal da Tropa';render();window.scrollTo(0,0)}
+function modo(m){S.modo=m;S.aba=m=='tropa'?'gat4':'medida';document.getElementById('mTropa').classList.toggle('on',m=='tropa');document.getElementById('mP3').classList.toggle('on',m=='p3');document.getElementById('modoTxt').textContent=m=='p3'?'Área da P3':'Portal da Tropa';render();window.scrollTo(0,0)}
 function aba(a){S.aba=a;render();const n=document.getElementById('nav');if(n.getBoundingClientRect().top<=0)window.scrollTo(0,n.offsetTop)}
 function render(){
- const abas=S.modo=='tropa'?[['ptropa','Protocolos'],['ext','Meu extrato'],['gat4','GAT4'],['rank','Ranking geral'],['regras','Regras e pontos']]:[['proto','Painel de Protocolos'],['medida','Ranking sob medida'],['dpo','Relatório DPO'],['sace','Ocorrências para a SACE'],['ocorr','Ocorrências e apreensões'],['comp','Comparativo anual'],['gat4','GAT4 (P3)']];
+ const abas=S.modo=='tropa'?[['gat4','GAT4'],['ptropa','Protocolos'],['rank','Ranking geral'],['ext','Meu extrato'],['regras','Regras e pontuações']]:[['proto','Painel de Protocolos'],['medida','Ranking sob medida'],['dpo','Relatório DPO'],['sace','Ocorrências para a SACE'],['ocorr','Ocorrências e apreensões'],['comp','Comparativo anual'],['gat4','GAT4 (P3)']];
  document.getElementById('nav').innerHTML=abas.map(([k,t])=>`<button class="${S.aba==k?'on':''}" onclick="aba('${k}')">${t}</button>`).join('');
  ({minha:vMinha,gat4:vGat4,ptropa:vProtoT,rank:vRank,ext:vExt,medida:vMedida,comp:vComp,regras:vRegras,ocorr:vOcorr,sace:vSace,dpo:vDpo,proto:vProto})[S.aba]();
 }
@@ -741,7 +741,7 @@ render();
 vExt=function(){document.getElementById('main').innerHTML='<div class="card crit"><div class="tt" style="font-size:22px;font-weight:700">Meu extrato</div><p class="mut">Seu extrato pessoal (pontos, ocorrências e posição) vai abrir com login por matrícula e senha. Essa parte está na próxima etapa do projeto.</p></div>'};
 window.modo=function(m){if(m!=='tropa'){try{parent.irModo('p3')}catch(e){}return}};
 </script>
-<script src="../config.js?v=202612151733"></script>
+<script src="../config.js?v=202612151737"></script>
 <script>window.RD2_API=window.RD2_API||'https://script.google.com/macros/s/AKfycbxPuHflFeCrYhfhALzwfR_w4l9WE39ZEZG_OeYf4u2fjPrwsW3hKD36cgTFk_BU3hwN/exec'</script>
 <script>
 if(window.top!==window)document.body.classList.add('emb');
