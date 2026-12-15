@@ -123,7 +123,7 @@ body.emb>header{display:none}@media (max-width:820px){:root,:root[data-theme]{co
  window.acNorm=v=>{v=String(v||'').trim();const d=dig(v);return /^\d{7}$/.test(d)&&d.length===v.replace(/[\s.\-]/g,'').length?d.slice(0,6)+'-'+d.slice(6):v};
 })();
 </script>
-<script src="../config.js?v=202612152029"></script><script>window.RD2_API=window.RD2_API||'https://script.google.com/macros/s/AKfycbxPuHflFeCrYhfhALzwfR_w4l9WE39ZEZG_OeYf4u2fjPrwsW3hKD36cgTFk_BU3hwN/exec'</script>
+<script src="../config.js?v=202612152035"></script><script>window.RD2_API=window.RD2_API||'https://script.google.com/macros/s/AKfycbxPuHflFeCrYhfhALzwfR_w4l9WE39ZEZG_OeYf4u2fjPrwsW3hKD36cgTFk_BU3hwN/exec'</script>
 <script>// Lista com busca ao digitar (P3, 15/12/2026). Uso: <input data-lb="nome"> + window.LB_FONTE(nome) e window.LB_ESCOLHA(input, valor)
 (function(){
  const box=document.createElement('div');box.className='acbox';box.hidden=true;box.setAttribute('role','listbox');
@@ -402,7 +402,7 @@ function relFinalTxt(o,rel){const it=relItens(o),n=(o.imp||[]).length||(o.rel&&o
  const res=(o.naturezas&&o.naturezas.length?o.naturezas.map(minus):[minus(tit)]);
  return `*SDS - PMPE - DPO - DIRESP - BPRP${ais?' - AIS '+ais:''}*\n\n⚡ ${tit}\n\n✅ *LOCAL DO FATO:*\n• ${[o.logr,minus(o.bairro),minus(o.cidade)+'-PE'].filter(v=>v&&v!=='-PE').join(', ')}\n\n✅ *OCORRÊNCIA:*\n${[mk,bo].filter(Boolean).map(v=>'• '+v).join('\n')||'• (informar M- e BOE)'}\n\n✅ *DATA/HORA:*\n• ${dataRel(o.fato)}\n\n✅ *RELATO DO FATO:*\n${rel}\n\n✅ *MATERIAL APREENDIDO:*\n${it.length?it.map(i=>'• '+i.t.charAt(0).toUpperCase()+i.t.slice(1)).join('\n'):'• Nenhum'}${n?'\n• '+z2(n)+' '+(n>1?'pessoas conduzidas':'pessoa conduzida'):''}\n\n✅ *RESULTADO:*\n${res.map(r=>'• '+r).join('\n')}\n\n${REL_ASSIN.map(a=>'🔰 *'+a[0]+'*\n'+a[1]).join('\n\n')}\n\n🔰 *POLÍCIA MILITAR DE PERNAMBUCO, NOSSA PRESENÇA SUA SEGURANÇA!*`}
 function relfinal(){const o=S.ocs[RLF];bar(`<button data-a="voltar">Voltar ao serviço</button>`);if(!o)return'<p>Ocorrência não encontrada.</p>';
- if(o.relRes==null)o.relRes=relRelato(o);const t=relFinalTxt(o,o.relRes);
+ if(!o.relEd)o.relRes=relRelato(o);const t=relFinalTxt(o,o.relRes);
  return `<h2>Release final</h2>${o.st==='Rascunho'?'<p class="err">Esta ocorrência ainda está em rascunho: confira M-, BOE e os dados antes de enviar.</p>':''}
  <div class="card"><label for="rf-rel">Relato resumido (terceira pessoa, curto)</label><textarea id="rf-rel" data-rlf="relRes" rows="5" style="width:100%;font:inherit">${esc(o.relRes)}</textarea><p class="mut">Já vem montado a partir da ocorrência. Ajuste se precisar — não é o texto do BOPM.</p></div>
  <div class="card"><label>Texto do release final</label><pre id="rf-txt" style="white-space:pre-wrap;font:inherit;margin:0">${esc(t)}</pre>
@@ -413,7 +413,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset)return
  if(t.dataset.rl){relSet(t);if(t.type==='checkbox'){if(!RL.titEd)RL.tit='';render()}}},true);
 document.addEventListener('input',e=>{const t=e.target;if(!t||!t.dataset)return;
  if(t.dataset.rl){relSet(t);if(t.dataset.rl==='tit')RL.titEd=true;else if(['presos','armas','veic'].includes(t.dataset.rl)&&!RL.titEd){RL.tit='';const e=document.querySelector('[data-rl="tit"]');if(e)e.value=relTitulo(RL)}}
- if(t.dataset.rlf&&RLF!=null){const o=S.ocs[RLF];o.relRes=t.value;const x=relFinalTxt(o,o.relRes);$('rf-txt').textContent=x;$('rf-wa').href='https://wa.me/?text='+encodeURIComponent(x);salvo()}},true);
+ if(t.dataset.rlf&&RLF!=null){const o=S.ocs[RLF];o.relRes=t.value;o.relEd=true;const x=relFinalTxt(o,o.relRes);$('rf-txt').textContent=x;$('rf-wa').href='https://wa.me/?text='+encodeURIComponent(x);salvo()}},true);
 function relSet(t){const p=t.dataset.rl.split('.');let o=RL;while(p.length>1)o=o[p.shift()];o[p[0]]=t.type==='checkbox'?t.checked:t.value;
  if(t.dataset.rl==='txt'){const w=document.querySelector('a[href^="https://wa.me/"]');if(w)w.href='https://wa.me/?text='+encodeURIComponent(t.value)}}
 async function relGera(b){const x=RL;
@@ -426,8 +426,9 @@ async function relGera(b){const x=RL;
  const o=novaOc();o.fato=x.fato;o.bairro=(x.bairro||'').toUpperCase();o.cidade=(x.cidade||'').toUpperCase();if(x.ais)o.ais=x.ais;o.deleg=x.deleg;
  const resumo=[+x.presos>0?z2(x.presos)+' pessoa(s)':'',+x.armas>0?z2(x.armas)+' arma(s) de fogo':'',x.mun?'munições':'',x.drogas?'drogas':'',+x.veic>0?z2(x.veic)+' veículo(s)':'',x.outros?'outros materiais':''].filter(Boolean);
  o.obs='Release preliminar: conduzindo '+juntaE(resumo)+'. Completar os detalhes.';
- o.rel={tit:x.tit,txt:x.txt,ts:agora(),presos:+x.presos||0,armas:+x.armas||0,veic:+x.veic||0,mun:!!x.mun,drogas:!!x.drogas,outros:!!x.outros};
- if(x.oi!=null&&S.ocs[x.oi]&&S.ocs[x.oi].rel)S.ocs[x.oi]=o;else{S.ocs.push(o);x.oi=S.ocs.length-1}salvo();render();window.scrollTo(0,0)}
+ o.rel={tit:x.tit,txt:x.txt,ts:agora(),deleg0:o.deleg,bairro0:o.bairro,presos:+x.presos||0,armas:+x.armas||0,veic:+x.veic||0,mun:!!x.mun,drogas:!!x.drogas,outros:!!x.outros};
+ const ant=x.oi!=null&&S.ocs[x.oi]&&S.ocs[x.oi].rel?S.ocs[x.oi]:null;if(ant&&ant.id)o.id=ant.id;carimbaOc(o);
+ if(ant)S.ocs[x.oi]=o;else{S.ocs.push(o);x.oi=S.ocs.length-1}salvo();render();window.scrollTo(0,0)}
 
 function painel(){
  bar(`<button data-a="novaoc">+ Ocorrência</button><button class="b1" style="flex:1.2" data-a="irenc">Encerrar serviço</button>`);
@@ -481,9 +482,9 @@ const calDe=c=>{const n=nrm(c).replace(/^\./,'').replace(/\s/g,'');if(!n||/NAO/.
 function autoInfopol(o,t,L){const f=[];
  if(L.mike&&!o.mike.trim()){o.mike=L.mike;f.push('MIKE')}
  if(L.boe&&!(o.boe||'').trim()){o.boe=L.boe;f.push('BOE')}
- if(L.dl&&!(o.deleg||'').trim()){const x=(D.delegacias||[]).find(v=>nrm(v).includes(nrm(L.dl)));o.deleg=x||L.dl;f.push('delegacia')}
+ if(L.dl&&(!(o.deleg||'').trim()||(o.rel&&o.deleg===o.rel.deleg0))){const x=(D.delegacias||[]).find(v=>nrm(v).includes(nrm(L.dl)));o.deleg=x||L.dl;f.push('delegacia')}
  const fb=(L.fato||'').replace(/(\d\d)\/(\d\d)\/(\d{4})\s+/,'$3-$2-$1T');if(fb&&!o.fatoEditado){o.fato=fb;f.push('data e hora do fato')}
- if(L.bai&&!o.bairro){const bai=nrm(L.bai),cid=nrm(L.cid);const x=LOC.find(l=>nrm(l.b)===bai&&nrm(l.c)===cid&&!l.ap)||LOC.find(l=>nrm(l.b)===bai&&nrm(l.c)===cid);
+ if(L.bai&&(!o.bairro||(o.rel&&o.bairro===o.rel.bairro0))){const bai=nrm(L.bai),cid=nrm(L.cid);const x=LOC.find(l=>nrm(l.b)===bai&&nrm(l.c)===cid&&!l.ap)||LOC.find(l=>nrm(l.b)===bai&&nrm(l.c)===cid);
   if(x){o.locTxt=x.t;o.cidade=x.c;o.bairro=x.b;f.push('bairro e cidade')}}
  if(L.end&&!o.logr){o.logr=L.end;f.push('logradouro')}
  if(!o.naturezas.length){const n=mapNat(L.nat);if(n.length){o.naturezas=n;f.push('natureza')}}
