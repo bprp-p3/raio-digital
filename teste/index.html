@@ -152,12 +152,12 @@ header.topo,.faixa,#nova{flex:none}
 <div class="faixa"></div>
 <button id="nova" onclick="location.reload()">Nova versão disponível · toque aqui para atualizar</button>
 <div id="area">
- <iframe id="fApp" title="Raio Digital 2.0 – registro do serviço" src="app.html?v=202612151725"></iframe>
+ <iframe id="fApp" title="Raio Digital 2.0 – registro do serviço" src="app.html?v=202612151730"></iframe>
  <iframe id="fPortal" title="Portal da Tropa" hidden></iframe>
  <div id="trava" class="trava" hidden><div class="card"><h2>Área da P3</h2><p>Área restrita aos integrantes da P3, com login. Essa parte está na próxima etapa do projeto.</p></div></div>
 </div>
 <script>
-const VERSAO='202612151725';
+const VERSAO='202612151730';
 // chave do link (#k=...): guardada no celular e apagada da barra de endereço
 try{const m=location.hash.match(/k=([A-Za-z0-9]+)/);if(m){localStorage.setItem('rd2_k',m[1]);history.replaceState(null,'',location.pathname)}}catch(e){}
 const $=id=>document.getElementById(id),fA=$('fApp'),fP=$('fPortal'),tr=$('trava');
