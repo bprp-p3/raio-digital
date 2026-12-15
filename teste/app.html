@@ -123,7 +123,7 @@ body.emb>header{display:none}@media (max-width:820px){:root,:root[data-theme]{co
  window.acNorm=v=>{v=String(v||'').trim();const d=dig(v);return /^\d{7}$/.test(d)&&d.length===v.replace(/[\s.\-]/g,'').length?d.slice(0,6)+'-'+d.slice(6):v};
 })();
 </script>
-<script src="../config.js?v=202612152021"></script><script>window.RD2_API=window.RD2_API||'https://script.google.com/macros/s/AKfycbxPuHflFeCrYhfhALzwfR_w4l9WE39ZEZG_OeYf4u2fjPrwsW3hKD36cgTFk_BU3hwN/exec'</script>
+<script src="../config.js?v=202612152029"></script><script>window.RD2_API=window.RD2_API||'https://script.google.com/macros/s/AKfycbxPuHflFeCrYhfhALzwfR_w4l9WE39ZEZG_OeYf4u2fjPrwsW3hKD36cgTFk_BU3hwN/exec'</script>
 <script>// Lista com busca ao digitar (P3, 15/12/2026). Uso: <input data-lb="nome"> + window.LB_FONTE(nome) e window.LB_ESCOLHA(input, valor)
 (function(){
  const box=document.createElement('div');box.className='acbox';box.hidden=true;box.setAttribute('role','listbox');
@@ -441,7 +441,7 @@ function painel(){
  ${S.efetivo.map((e,i)=>`<div class="li"><div>${esc(e.nome)}<small>${esc(e.m)} · ${esc(e.f)}${e.entrada?' · entrou '+fmtH(e.entrada):''}${e.saida?' · saiu '+fmtH(e.saida)+' ('+esc(e.motivo)+')':''}</small></div></div>`).join('')}
  <p class="mut" style="margin-top:8px">Troca de policial durante o serviço fica no relatório do graduado de dia. Se a troca afetar uma ocorrência, ajuste em "Quem participou" dentro da ocorrência.</p>
 </div>
- <div class="card"><h3>Ocorrências (${S.ocs.length})</h3>${S.ocs.length?S.ocs.map((o,i)=>`<div class="li"><div>${esc(o.naturezas.join(', ')||'Sem natureza')}<small>${o.prot?'Com protocolo':'Sem protocolo'}${docTag(o)} · MIKE ${esc(o.mike||'—')} · ${fmt(o.fato)}</small></div><div style="display:flex;gap:6px"><button class="sm" data-a="relfin" data-i="${i}">Release</button><button class="sm" data-a="abrocc" data-i="${i}"><span class="tag ${o.st==='Rascunho'?'t-r':'t-f'}">${o.st}</span></button></div></div>`).join(''):'<p class="mut">Nenhuma ocorrência ainda.</p>'}
+ <div class="card"><h3>Ocorrências (${S.ocs.length})</h3>${S.ocs.length?S.ocs.map((o,i)=>`<div class="li" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div style="min-width:0">${esc(o.naturezas.join(', ')||(o.rel?o.rel.tit:'Sem natureza'))}<small>${o.rel&&!o.naturezas.length?'Do release preliminar · ':''}${o.prot?'Com protocolo':'Sem protocolo'}${docTag(o)} · MIKE ${esc(o.mike||'—')} · ${fmt(o.fato)}</small></div><span class="tag ${o.st==='Rascunho'?'t-r':'t-f'}" style="flex:none">${o.st}</span></div><div style="display:flex;gap:8px;margin-top:8px"><button class="sm" style="flex:1" data-a="abrocc" data-i="${i}">${o.st==='Rascunho'?'✏️ Completar ocorrência':'Abrir ocorrência'}</button><button class="sm" style="flex:1" data-a="relfin" data-i="${i}">📣 Release final</button></div></div>`).join(''):'<p class="mut">Nenhuma ocorrência ainda.</p>'}
  ${r?`<p class="err">${r} rascunho(s) precisam ser finalizados antes de encerrar.</p>`:''}</div>`;
 }
 
