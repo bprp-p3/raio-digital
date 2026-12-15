@@ -123,7 +123,7 @@ body.emb>header{display:none}@media (max-width:820px){:root,:root[data-theme]{co
  window.acNorm=v=>{v=String(v||'').trim();const d=dig(v);return /^\d{7}$/.test(d)&&d.length===v.replace(/[\s.\-]/g,'').length?d.slice(0,6)+'-'+d.slice(6):v};
 })();
 </script>
-<script src="../config.js?v=202612152003"></script><script>window.RD2_API=window.RD2_API||'https://script.google.com/macros/s/AKfycbxPuHflFeCrYhfhALzwfR_w4l9WE39ZEZG_OeYf4u2fjPrwsW3hKD36cgTFk_BU3hwN/exec'</script>
+<script src="../config.js?v=202612152017"></script><script>window.RD2_API=window.RD2_API||'https://script.google.com/macros/s/AKfycbxPuHflFeCrYhfhALzwfR_w4l9WE39ZEZG_OeYf4u2fjPrwsW3hKD36cgTFk_BU3hwN/exec'</script>
 <script>// Lista com busca ao digitar (P3, 15/12/2026). Uso: <input data-lb="nome"> + window.LB_FONTE(nome) e window.LB_ESCOLHA(input, valor)
 (function(){
  const box=document.createElement('div');box.className='acbox';box.hidden=true;box.setAttribute('role','listbox');
@@ -316,27 +316,39 @@ const prefTxt=v=>juntaE(String(v||'').split(/[,;/]+/).map(x=>x.trim().toUpperCas
 const minus=s=>{const P=['DE','DA','DO','DAS','DOS','E','A','O','EM'];return String(s||'').toLowerCase().split(/\s+/).map((w,i)=>i&&P.includes(w.toUpperCase())?w:w.charAt(0).toUpperCase()+w.slice(1)).join(' ')};
 const semCal=c=>!c||/SEM CALIBRE|OUTRO/.test(c);
 const calTxt=c=>semCal(c)?'':' cal. '+(/^(22|25|32|38|357|380)\b/.test(c)&&!/ESPINGARDA/.test(c)?'.'+c.replace(/ \(6,35 MM\)/,''):c).toLowerCase().replace('mm','mm');
-function relNovo(){const ar=(S.areas||[])[0]||{};return {tipos:{},armas:[{tipo:'REVÓLVER',cal:'',q:'1'}],mun:[{cal:'',q:''}],drogas:[{tipo:'MACONHA',q:'',g:''}],presos:'1',veic:'',outro:'',
- logr:'',bairro:String(ar.b||'').replace(new RegExp('\\s*-\\s*'+String(ar.c||'#').replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'$','i'),''),cidade:ar.c||'',ais:ar.a||'',deleg:'',fato:agora(),tit:'',foto:null,txt:'',img:''}}
+function relNovo(){const ar=(S.areas||[])[0]||{};return {presos:'',armas:'',veic:'',mun:false,drogas:false,outros:false,
+ bairro:String(ar.b||'').replace(new RegExp('\\s*-\\s*'+String(ar.c||'#').replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'$','i'),''),cidade:ar.c||'',ais:ar.a||'',deleg:'',fato:agora(),tit:'',foto:null,txt:'',img:''}}
 // lista do material, a partir do rascunho (RL) ou da ocorrência (o)
 function relItens(x){const it=[],ag={},R=x.rel||{};
  (x.armas||[]).forEach(a=>{if(!a.tipo)return;const t=a.cls==='ARTESANAL'?'ARMA ARTESANAL':a.cls==='SIMULACRO'?'SIMULACRO':String(a.tipo),k=t+'|'+(a.cal||'');(ag[k]=ag[k]||{t,cal:a.cal,q:0}).q+=(+a.q||1)});
+ if(!(x.armas||[]).length&&+R.armas)it.push({t:z2(R.armas)+' '+(+R.armas>1?'armas de fogo':'arma de fogo'),f:true,q:+R.armas});
  Object.values(ag).forEach(a=>it.push({t:z2(a.q)+' '+(a.q>1?(REL_PL[a.t]||a.t.toLowerCase()+'s'):a.t.toLowerCase())+(/ARTESANAL|SIMULACRO/.test(a.t)?'':calTxt(a.cal)),f:!!REL_FEM[a.t],q:a.q}));
  (x.mun||[]).forEach(m=>{const q=+m.q;if(!q)return;it.push({t:z2(q)+' '+(q>1?'munições':'munição')+calTxt(m.cal),f:true,q})});
+ if(!(x.mun||[]).length&&R.mun===true)it.push({t:'munições',f:true,q:2});if(!(x.drogas||[]).length&&R.drogas===true)it.push({t:'drogas',f:true,q:2});
  (x.drogas||[]).forEach(d=>{const tp=d.tipo==='OUTRA'?'entorpecente':String(d.tipo||'').toLowerCase();if(+d.q)it.push({t:d.q+' '+unDroga(d.tipo)+' de '+tp,f:true,q:2});else if(+d.g)it.push({t:String(d.g).replace('.',',')+' g de '+tp,f:true,q:2})});
  if(typeof x.veic==='string'){if(x.veic)it.push({t:x.veic,f:false,q:1})}
- else{if((x.veic||[]).length)(x.veic||[]).forEach(v=>it.push({t:'01 '+String(v.tipo||'veículo').toLowerCase()+(v.modelo?' '+v.modelo:'')+(v.placa?' (placa '+v.placa+')':''),f:false,q:1}));else if(R.veic)it.push({t:R.veic,f:false,q:1})}
- const ou=typeof x.outro==='string'?x.outro:R.outro;if(ou)it.push({t:ou,f:false,q:1});return it}
-function relTitulo(x){const T=x.tipos||{},t=[];
- if(T.arma)t.push(x.armas&&x.armas.some(a=>a.tipo==='SIMULACRO')&&!x.armas.some(a=>a.tipo!=='SIMULACRO')?'APREENSÃO DE SIMULACRO':'APREENSÃO DE ARMA DE FOGO');
- if(T.droga)t.push(t.length?'DROGAS':'APREENSÃO DE DROGAS');if(T.mun&&!T.arma)t.push(t.length?'MUNIÇÕES':'APREENSÃO DE MUNIÇÕES');
- if(T.preso)t.unshift('PRISÃO EM FLAGRANTE');if(T.veic)t.push(t.length?'VEÍCULO RECUPERADO':'RECUPERAÇÃO DE VEÍCULO');
- return (t.length>2?t.slice(0,2):t).join(' E ').replace('ARMA DE FOGO E DROGAS','ARMA DE FOGO E DROGAS')||'OCORRÊNCIA POLICIAL'}
-function relPrelTxt(x){const it=relItens(x),pf=prefTxt(S.viaturas),n=+x.presos||1;
- const mat=it.length?' com '+juntaE(it.map(i=>i.t))+' '+(it.length>1||it[0].q>1?(it.every(i=>i.f)?'apreendidas':'apreendidos'):(it[0].f?'apreendida':'apreendido')):'';
- const pres=x.tipos.preso?', conduzindo '+z2(n)+' '+(n>1?'pessoas':'pessoa')+(mat?',':''):'';
- const loc=[x.logr,minus(x.bairro)].filter(Boolean).join(', ')+(x.cidade?' – '+minus(x.cidade)+'/PE':'');
- return `🚨 *OCORRÊNCIA BPRp* 🚨\n\n*${x.tit||relTitulo(x)}*\n\nA ${S.equipe}${pf?' ('+pf+')':''} segue para a ${x.deleg||'delegacia'}${pres}${mat}.\n\n📍 ${loc}\n🕒 ${dataRel(x.fato)}\n\n_Ocorrência em andamento._`}
+ else{if((x.veic||[]).length)(x.veic||[]).forEach(v=>it.push({t:'01 '+String(v.tipo||'veículo').toLowerCase()+(v.modelo?' '+v.modelo:'')+(v.placa?' (placa '+v.placa+')':''),f:false,q:1}));else if(+R.veic)it.push({t:z2(R.veic)+' '+(+R.veic>1?'veículos':'veículo'),f:false,q:+R.veic})}
+ if(typeof x.outro==='string'&&x.outro)it.push({t:x.outro,f:false,q:1});return it}
+function relTitulo(x){const t=[],ar=+x.armas,dr=x.drogas===true||(Array.isArray(x.drogas)&&x.drogas.length),mu=x.mun===true||(Array.isArray(x.mun)&&x.mun.length);
+ const T=x.tipos||{};const temArma=ar>0||T.arma,temDr=dr||T.droga,temMu=mu||T.mun,temVe=+x.veic>0||T.veic;
+ if(temArma)t.push(Array.isArray(x.armas)&&x.armas.length&&x.armas.every(a=>a.cls==='SIMULACRO')?'APREENSÃO DE SIMULACRO':'APREENSÃO DE ARMA DE FOGO');
+ if(temDr)t.push(t.length?'DROGAS':'APREENSÃO DE DROGAS');if(temMu&&!temArma&&!temDr)t.push('APREENSÃO DE MUNIÇÕES');
+ if(temVe&&!t.length)t.push('RECUPERAÇÃO DE VEÍCULO');
+ return t.join(' E ')||((+x.presos>0||T.preso)?'CONDUÇÃO À DELEGACIA':'OCORRÊNCIA POLICIAL')}
+function relPrelTxt(x){const pf=prefTxt(S.viaturas),p=[],np=+x.presos,na=+x.armas,nv=+x.veic;
+ if(np>0)p.push(z2(np)+' '+(np>1?'pessoas':'pessoa'));if(na>0)p.push(z2(na)+' '+(na>1?'armas de fogo':'arma de fogo'));
+ if(x.mun)p.push('munições');if(x.drogas)p.push('drogas');if(nv>0)p.push(z2(nv)+' '+(nv>1?'veículos':'veículo'));if(x.outros)p.push('outros materiais');
+ const loc=[minus(x.bairro),x.cidade?minus(x.cidade)+'/PE':''].filter(Boolean).join(' – ');
+ return `🚨 *OCORRÊNCIA BPRp* 🚨
+
+⚡ ${x.tit||relTitulo(x)}
+
+A ${S.equipe}${pf?' ('+pf+')':''} segue para a ${x.deleg||'delegacia'}${p.length?', conduzindo '+juntaE(p):''}.
+
+📍 ${loc}
+🕒 ${dataRel(x.fato)}
+
+_Ocorrência em andamento._`}
 // ---- imagem institucional (modelo oficial + título + foto), feita no próprio celular ----
 const REL_MODELO=new Promise(ok=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>ok(null);im.src='modelo_release.jpg'});
 function relFotoLer(f){return new Promise((ok,er)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>ok(im);im.onerror=()=>er(new Error('Não foi possível ler a foto'));im.src=u})}
@@ -360,23 +372,18 @@ function relprel(){const x=RL;
   <div class="row" style="margin-top:8px"><button class="sm" data-a="rl-cp">Copiar texto</button><button class="sm" data-a="rl-ed">Corrigir dados</button></div><div class="mut" id="rl-msg" style="margin-top:6px"></div></div>
   <div class="card"><p class="mut">✔ A ocorrência ficou salva como <b>rascunho</b> neste serviço. Depois da delegacia, abra o rascunho em <b>Ocorrências</b> e complete (M-, BOE, imputados, BOPM). O <b>release final</b> sai de lá.</p></div>`}
  bar(`<button data-a="voltar">Cancelar</button><button class="b1" style="flex:1.4" data-a="rl-gera">Gerar release</button>`);
- const ck=(k,r)=>`<label class="cb" style="margin:0"><input type="checkbox" data-rl="tipos.${k}"${x.tipos[k]?' checked':''}> ${r}</label>`;
- const lin=(l,i,html)=>`<div class="rlin" style="display:flex;gap:8px;align-items:flex-end;margin-bottom:8px">${html}<button class="sm" style="flex:none;width:44px;height:44px" data-a="rl-del" data-l="${l}" data-i="${i}" aria-label="Remover">✕</button></div><style>.rlin>div{flex:1;min-width:0}</style>`;
- const cal=(l,i,v)=>`<div><label>Calibre</label><select data-rl="${l}.${i}.cal">${opt(D.calibres,v,'Calibre')}</select></div>`;
- return `<h2>Release preliminar</h2><p class="mut">Na hora da ocorrência, a caminho da delegacia. Equipe, viaturas e hora já vêm do serviço.</p>
- <div class="card"><h3>O que foi apreendido / feito?</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${ck('arma','Arma de fogo')}${ck('mun','Munições')}${ck('droga','Drogas')}${ck('preso','Pessoa conduzida')}${ck('veic','Veículo recuperado')}${ck('outro','Outro material')}</div></div>
- ${x.tipos.arma?`<div class="card"><h3>Arma(s)</h3>${x.armas.map((a,i)=>lin('armas',i,`<div><label>Tipo</label><select data-rl="armas.${i}.tipo">${opt(REL_ARMAS,a.tipo)}</select></div>${cal('armas',i,a.cal)}<div style="flex:0 0 60px"><label>Qtd</label><input inputmode="numeric" data-rl="armas.${i}.q" value="${esc(a.q)}"></div>`)).join('')}<button class="sm" data-a="rl-add" data-l="armas">+ outra arma</button></div>`:''}
- ${x.tipos.mun?`<div class="card"><h3>Munições</h3>${x.mun.map((m,i)=>lin('mun',i,`${cal('mun',i,m.cal)}<div style="max-width:90px"><label>Qtd</label><input inputmode="numeric" data-rl="mun.${i}.q" value="${esc(m.q)}"></div>`)).join('')}<button class="sm" data-a="rl-add" data-l="mun">+ outro calibre</button></div>`:''}
- ${x.tipos.droga?`<div class="card"><h3>Drogas</h3><p class="mut">Informe a quantidade <b>ou</b> o peso (pode ajustar depois).</p>${x.drogas.map((d,i)=>lin('drogas',i,`<div><label>Tipo</label><select data-rl="drogas.${i}.tipo">${opt(REL_DROGAS,d.tipo)}</select></div><div style="flex:0 0 64px"><label>Qtd</label><input inputmode="numeric" data-rl="drogas.${i}.q" value="${esc(d.q)}"></div><div style="max-width:90px"><label>Peso (g)</label><input inputmode="decimal" data-rl="drogas.${i}.g" value="${esc(d.g)}"></div>`)).join('')}<button class="sm" data-a="rl-add" data-l="drogas">+ outra droga</button></div>`:''}
- ${x.tipos.preso?`<div class="card"><label>Quantas pessoas conduzidas?</label><input inputmode="numeric" data-rl="presos" value="${esc(x.presos)}" style="max-width:100px"></div>`:''}
- ${x.tipos.veic?`<div class="card"><label>Veículo (como vai aparecer no texto)</label><input data-rl="veic" value="${esc(x.veic)}" placeholder="Ex.: 01 motocicleta Honda CG 160"></div>`:''}
- ${x.tipos.outro?`<div class="card"><label>Outro material (como vai aparecer no texto)</label><input data-rl="outro" value="${esc(x.outro)}" placeholder="Ex.: 02 celulares e R$ 150,00"></div>`:''}
- <div class="card"><h3>Onde e para onde</h3><label>Rua / local do fato</label><input data-rl="logr" value="${esc(x.logr)}" placeholder="Ex.: Rua Antônio Veríssimo">
+ const num=(k,r)=>`<div class="rlin" style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><div style="flex:1">${r}</div><button class="sm" style="flex:none;width:44px;height:44px" data-a="rl-n" data-k="${k}" data-v="-1" aria-label="Menos">−</button><input inputmode="numeric" data-rl="${k}" value="${esc(x[k])}" placeholder="0" style="flex:none;width:58px;text-align:center"><button class="sm" style="flex:none;width:44px;height:44px" data-a="rl-n" data-k="${k}" data-v="1" aria-label="Mais">+</button></div>`;
+ const ck=(k,r)=>`<label class="cb" style="margin:0"><input type="checkbox" data-rl="${k}"${x[k]?' checked':''}> ${r}</label>`;
+ return `<h2>Release preliminar</h2><p class="mut">Na hora da ocorrência, a caminho da delegacia. Equipe, viaturas e hora já vêm do serviço. Os detalhes (calibres, quantidades, M-, BOE) ficam para o release final.</p>
+ <div class="card"><h3>O que a equipe está conduzindo?</h3><p class="mut">Conte só pessoas, armas e veículos. Deixe 0 no que não houver.</p>
+ ${num('presos','Pessoas')}${num('armas','Armas de fogo')}${num('veic','Veículos')}
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">${ck('mun','Munições')}${ck('drogas','Drogas')}${ck('outros','Outros materiais')}</div></div>
+ <div class="card"><h3>Onde e para onde</h3>
  <div class="row"><div><label>Bairro</label><input data-rl="bairro" value="${esc(x.bairro)}"></div><div><label>Município</label><input data-rl="cidade" value="${esc(x.cidade)}"></div></div>
  <label>Delegacia para onde está seguindo</label><input list="dlg" data-rl="deleg" value="${esc(x.deleg)}" placeholder="Ex.: DP do Varadouro">
  <label>Data e hora do fato</label><input type="datetime-local" data-rl="fato" value="${esc(x.fato)}"></div>
- <div class="card"><h3>Foto do material</h3><label class="b2 b1 fbt">📷 ${x.foto?'Trocar a foto':'Tirar ou escolher a foto'}<input type="file" id="rl-foto" accept="image/*" hidden></label>${x.foto?`<img src="${x.foto.src}" alt="Foto escolhida" style="width:100%;max-height:220px;object-fit:contain;margin-top:8px;border-radius:8px">`:''}
- <label style="margin-top:10px">Título da imagem</label><input data-rl="tit" value="${esc(x.tit||relTitulo(x))}"><p class="mut">Muda sozinho conforme o que foi marcado; pode ajustar.</p></div>`}
+ <div class="card"><h3>Foto</h3><label class="b2 b1 fbt">📷 ${x.foto?'Trocar a foto':'Tirar ou escolher a foto'}<input type="file" id="rl-foto" accept="image/*" hidden></label>${x.foto?`<img src="${x.foto.src}" alt="Foto escolhida" style="width:100%;max-height:220px;object-fit:contain;margin-top:8px;border-radius:8px">`:''}
+ <label style="margin-top:10px">Título da imagem</label><input data-rl="tit" value="${esc(x.tit||relTitulo(x))}"><p class="mut">Muda sozinho conforme o que foi informado; pode ajustar.</p></div>`}
 // ---- release final (a partir da ocorrência completa) ----
 function relRelato(o){const it=relItens(o),n=(o.imp||[]).length||(o.rel&&o.rel.presos)||0;
  const mat=it.length?'apreendeu '+juntaE(it.map(i=>i.t)):'atendeu a ocorrência';
@@ -385,7 +392,7 @@ function relFinalTxt(o,rel){const it=relItens(o),n=(o.imp||[]).length||(o.rel&&o
  const tit=(o.rel&&o.rel.tit)||relTitulo({tipos:{arma:o.armas.length,droga:o.drogas.length,mun:o.mun.length,preso:n,veic:o.veic.length||(o.rel&&o.rel.veic)},armas:o.armas});
  const mk=o.mike?(/^M-/i.test(o.mike)?o.mike:'M-'+o.mike):'',bo=o.boe?(/^BOE-/i.test(o.boe)?o.boe:'BOE-'+o.boe):'';
  const res=(o.naturezas&&o.naturezas.length?o.naturezas.map(minus):[minus(tit)]);
- return `*SDS - PMPE - DPO - DIRESP - BPRP${ais?' - AIS '+ais:''}*\n\n⚡ *${tit}*\n\n✅ *LOCAL DO FATO:*\n• ${[o.logr,minus(o.bairro),minus(o.cidade)+'-PE'].filter(v=>v&&v!=='-PE').join(', ')}\n\n✅ *OCORRÊNCIA:*\n${[mk,bo].filter(Boolean).map(v=>'• '+v).join('\n')||'• (informar M- e BOE)'}\n\n✅ *DATA/HORA:*\n• ${dataRel(o.fato)}\n\n✅ *RELATO DO FATO:*\n${rel}\n\n✅ *MATERIAL APREENDIDO:*\n${it.length?it.map(i=>'• '+i.t.charAt(0).toUpperCase()+i.t.slice(1)).join('\n'):'• Nenhum'}${n?'\n• '+z2(n)+' '+(n>1?'pessoas conduzidas':'pessoa conduzida'):''}\n\n✅ *RESULTADO:*\n${res.map(r=>'• '+r).join('\n')}\n\n${REL_ASSIN.map(a=>'🔰 *'+a[0]+'*\n'+a[1]).join('\n\n')}\n\n🔰 *POLÍCIA MILITAR DE PERNAMBUCO, NOSSA PRESENÇA SUA SEGURANÇA!*`}
+ return `*SDS - PMPE - DPO - DIRESP - BPRP${ais?' - AIS '+ais:''}*\n\n⚡ ${tit}\n\n✅ *LOCAL DO FATO:*\n• ${[o.logr,minus(o.bairro),minus(o.cidade)+'-PE'].filter(v=>v&&v!=='-PE').join(', ')}\n\n✅ *OCORRÊNCIA:*\n${[mk,bo].filter(Boolean).map(v=>'• '+v).join('\n')||'• (informar M- e BOE)'}\n\n✅ *DATA/HORA:*\n• ${dataRel(o.fato)}\n\n✅ *RELATO DO FATO:*\n${rel}\n\n✅ *MATERIAL APREENDIDO:*\n${it.length?it.map(i=>'• '+i.t.charAt(0).toUpperCase()+i.t.slice(1)).join('\n'):'• Nenhum'}${n?'\n• '+z2(n)+' '+(n>1?'pessoas conduzidas':'pessoa conduzida'):''}\n\n✅ *RESULTADO:*\n${res.map(r=>'• '+r).join('\n')}\n\n${REL_ASSIN.map(a=>'🔰 *'+a[0]+'*\n'+a[1]).join('\n\n')}\n\n🔰 *POLÍCIA MILITAR DE PERNAMBUCO, NOSSA PRESENÇA SUA SEGURANÇA!*`}
 function relfinal(){const o=S.ocs[RLF];bar(`<button data-a="voltar">Voltar ao serviço</button>`);if(!o)return'<p>Ocorrência não encontrada.</p>';
  if(o.relRes==null)o.relRes=relRelato(o);const t=relFinalTxt(o,o.relRes);
  return `<h2>Release final</h2>${o.st==='Rascunho'?'<p class="err">Esta ocorrência ainda está em rascunho: confira M-, BOE e os dados antes de enviar.</p>':''}
@@ -395,25 +402,23 @@ function relfinal(){const o=S.ocs[RLF];bar(`<button data-a="voltar">Voltar ao se
 // campos do release: guardam no estado sem redesenhar a tela (exceto o que muda o formulário)
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset)return;
  if(t.id==='rl-foto'&&t.files&&t.files[0]){relFotoLer(t.files[0]).then(im=>{RL.foto=im;render()}).catch(er=>{erro=er.message;render()});return}
- if(t.dataset.rl){relSet(t);if(/^tipos\./.test(t.dataset.rl)){if(!RL.titEd)RL.tit='';render()}}},true);
+ if(t.dataset.rl){relSet(t);if(t.type==='checkbox'){if(!RL.titEd)RL.tit='';render()}}},true);
 document.addEventListener('input',e=>{const t=e.target;if(!t||!t.dataset)return;
- if(t.dataset.rl){relSet(t);if(t.dataset.rl==='tit')RL.titEd=true}
+ if(t.dataset.rl){relSet(t);if(t.dataset.rl==='tit')RL.titEd=true;else if(['presos','armas','veic'].includes(t.dataset.rl)&&!RL.titEd){RL.tit='';const e=document.querySelector('[data-rl="tit"]');if(e)e.value=relTitulo(RL)}}
  if(t.dataset.rlf&&RLF!=null){const o=S.ocs[RLF];o.relRes=t.value;const x=relFinalTxt(o,o.relRes);$('rf-txt').textContent=x;$('rf-wa').href='https://wa.me/?text='+encodeURIComponent(x);salvo()}},true);
 function relSet(t){const p=t.dataset.rl.split('.');let o=RL;while(p.length>1)o=o[p.shift()];o[p[0]]=t.type==='checkbox'?t.checked:t.value;
  if(t.dataset.rl==='txt'){const w=document.querySelector('a[href^="https://wa.me/"]');if(w)w.href='https://wa.me/?text='+encodeURIComponent(t.value)}}
-async function relGera(b){const x=RL,T=x.tipos;
- if(!Object.values(T).some(Boolean)){erro='Marque o que foi apreendido ou feito.';return render()}
+async function relGera(b){const x=RL;
+ if(!(+x.presos>0||+x.armas>0||+x.veic>0||x.mun||x.drogas||x.outros)){erro='Informe o que a equipe está conduzindo (pessoas, armas, veículos ou material).';return render()}
  if(!(x.deleg||'').trim()){erro='Informe a delegacia para onde a equipe está seguindo.';return render()}
  if(!dtOk(x.fato)){erro='Informe a data e a hora do fato.';return render()}
  b.disabled=true;b.textContent='Gerando…';
  try{x.tit=x.tit||relTitulo(x);const c=await relImagem(x);x.img=c.toDataURL('image/jpeg',.85);x.canvas=c;x.txt=relPrelTxt(x)}catch(er){erro=er.message;b.disabled=false;return render()}
- // a ocorrência nasce aqui, como rascunho
- const o=novaOc();o.fato=x.fato;o.logr=x.logr;o.bairro=(x.bairro||'').toUpperCase();o.cidade=(x.cidade||'').toUpperCase();if(x.ais)o.ais=x.ais;o.deleg=x.deleg;
- if(T.arma)x.armas.forEach(a=>{for(let k=0;k<Math.min(+a.q||1,20);k++)o.armas.push({cls:a.tipo==='SIMULACRO'?'SIMULACRO':a.tipo==='ARMA ARTESANAL'?'ARTESANAL':'INDUSTRIAL',tipo:a.tipo==='ARMA ARTESANAL'||a.tipo==='SIMULACRO'?'OUTRA':a.tipo,cal:a.cal,num:'',marca:''})});
- if(T.mun)x.mun.filter(m=>+m.q).forEach(m=>o.mun.push({cal:m.cal,q:String(m.q)}));
- if(T.droga)x.drogas.filter(d=>+d.q||+d.g).forEach(d=>o.drogas.push({tipo:d.tipo,q:d.q,g:d.g,ok:false}));
- if(T.veic&&x.veic)o.obs=(o.obs?o.obs+' · ':'')+'Veículo: '+x.veic;if(T.outro&&x.outro)o.obs=(o.obs?o.obs+' · ':'')+x.outro;
- o.rel={tit:x.tit,txt:x.txt,ts:agora(),presos:T.preso?+x.presos||1:0,veic:T.veic?x.veic:'',outro:T.outro?x.outro:''};
+ // a ocorrência nasce aqui, como rascunho; os detalhes (calibres, quantidades, imputados) são preenchidos depois da delegacia
+ const o=novaOc();o.fato=x.fato;o.bairro=(x.bairro||'').toUpperCase();o.cidade=(x.cidade||'').toUpperCase();if(x.ais)o.ais=x.ais;o.deleg=x.deleg;
+ const resumo=[+x.presos>0?z2(x.presos)+' pessoa(s)':'',+x.armas>0?z2(x.armas)+' arma(s) de fogo':'',x.mun?'munições':'',x.drogas?'drogas':'',+x.veic>0?z2(x.veic)+' veículo(s)':'',x.outros?'outros materiais':''].filter(Boolean);
+ o.obs='Release preliminar: conduzindo '+juntaE(resumo)+'. Completar os detalhes.';
+ o.rel={tit:x.tit,txt:x.txt,ts:agora(),presos:+x.presos||0,armas:+x.armas||0,veic:+x.veic||0,mun:!!x.mun,drogas:!!x.drogas,outros:!!x.outros};
  if(x.oi!=null&&S.ocs[x.oi]&&S.ocs[x.oi].rel)S.ocs[x.oi]=o;else{S.ocs.push(o);x.oi=S.ocs.length-1}salvo();render();window.scrollTo(0,0)}
 
 function painel(){
@@ -715,8 +720,7 @@ document.addEventListener('click',e=>{
  case'relprel':RL=relNovo();go('relprel');break;
  case'relfin':RLF=i;go('relfinal');break;
  case'rl-gera':relGera(b);break;
- case'rl-add':{const l=b.dataset.l;RL[l].push(l==='armas'?{tipo:'REVÓLVER',cal:'',q:'1'}:l==='mun'?{cal:'',q:''}:{tipo:'MACONHA',q:'',g:''});render();break}
- case'rl-del':{const l=b.dataset.l;RL[l].splice(i,1);if(!RL[l].length){RL.tipos[{armas:'arma',mun:'mun',drogas:'droga'}[l]]=false;RL[l]=relNovo()[l]}render();break}
+ case'rl-n':{const k=b.dataset.k;RL[k]=String(Math.max(0,(+RL[k]||0)+(+b.dataset.v)));if(!RL.titEd)RL.tit='';render();break}
  case'rl-img':relCompartilha(RL.canvas).catch(()=>{});break;
  case'rl-cp':relCopia(RL.txt,$('rl-msg'));break;
  case'rl-ed':RL.txt='';render();break;
