@@ -123,7 +123,7 @@ body.emb>header{display:none}@media (max-width:820px){:root,:root[data-theme]{co
  window.acNorm=v=>{v=String(v||'').trim();const d=dig(v);return /^\d{7}$/.test(d)&&d.length===v.replace(/[\s.\-]/g,'').length?d.slice(0,6)+'-'+d.slice(6):v};
 })();
 </script>
-<script src="../config.js?v=202612152017"></script><script>window.RD2_API=window.RD2_API||'https://script.google.com/macros/s/AKfycbxPuHflFeCrYhfhALzwfR_w4l9WE39ZEZG_OeYf4u2fjPrwsW3hKD36cgTFk_BU3hwN/exec'</script>
+<script src="../config.js?v=202612152021"></script><script>window.RD2_API=window.RD2_API||'https://script.google.com/macros/s/AKfycbxPuHflFeCrYhfhALzwfR_w4l9WE39ZEZG_OeYf4u2fjPrwsW3hKD36cgTFk_BU3hwN/exec'</script>
 <script>// Lista com busca ao digitar (P3, 15/12/2026). Uso: <input data-lb="nome"> + window.LB_FONTE(nome) e window.LB_ESCOLHA(input, valor)
 (function(){
  const box=document.createElement('div');box.className='acbox';box.hidden=true;box.setAttribute('role','listbox');
@@ -316,6 +316,14 @@ const prefTxt=v=>juntaE(String(v||'').split(/[,;/]+/).map(x=>x.trim().toUpperCas
 const minus=s=>{const P=['DE','DA','DO','DAS','DOS','E','A','O','EM'];return String(s||'').toLowerCase().split(/\s+/).map((w,i)=>i&&P.includes(w.toUpperCase())?w:w.charAt(0).toUpperCase()+w.slice(1)).join(' ')};
 const semCal=c=>!c||/SEM CALIBRE|OUTRO/.test(c);
 const calTxt=c=>semCal(c)?'':' cal. '+(/^(22|25|32|38|357|380)\b/.test(c)&&!/ESPINGARDA/.test(c)?'.'+c.replace(/ \(6,35 MM\)/,''):c).toLowerCase().replace('mm','mm');
+// nome curto da delegacia para os releases (o nome oficial continua gravado na ocorrência)
+const DEL_DO={VARADOURO:1,RECIFE:0};
+function delCurta(d){d=String(d||'').trim();const u=d.toUpperCase();let m;
+ if(/CENTRAL DE PLANT/.test(u))return 'Central de Plantões da Capital';
+ if((m=u.match(/^0*(\d+)\s*ª?\s*CIRCUNSCRI\S*\s*-\s*([^-]+)/))){const l=m[2].trim();return 'DP '+(DEL_DO[l]?'do':'de')+' '+minus(l)}
+ if((m=u.match(/(\d+)\s*ª?\s*SECCIONAL\s*-\s*([^-]+)/)))return (+m[1])+'ª Seccional de '+minus(m[2].trim());
+ if(/^DHPP/.test(u))return 'DHPP';if(/^DPCA/.test(u))return 'DPCA';if(/^POLINTER/.test(u))return 'Polinter';
+ return d}
 function relNovo(){const ar=(S.areas||[])[0]||{};return {presos:'',armas:'',veic:'',mun:false,drogas:false,outros:false,
  bairro:String(ar.b||'').replace(new RegExp('\\s*-\\s*'+String(ar.c||'#').replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'$','i'),''),cidade:ar.c||'',ais:ar.a||'',deleg:'',fato:agora(),tit:'',foto:null,txt:'',img:''}}
 // lista do material, a partir do rascunho (RL) ou da ocorrência (o)
@@ -343,7 +351,7 @@ function relPrelTxt(x){const pf=prefTxt(S.viaturas),p=[],np=+x.presos,na=+x.arma
 
 ⚡ ${x.tit||relTitulo(x)}
 
-A ${S.equipe}${pf?' ('+pf+')':''} segue para a ${x.deleg||'delegacia'}${p.length?', conduzindo '+juntaE(p):''}.
+A ${S.equipe}${pf?' ('+pf+')':''} segue para a ${delCurta(x.deleg)||'delegacia'}${p.length?', conduzindo '+juntaE(p):''}.
 
 📍 ${loc}
 🕒 ${dataRel(x.fato)}
@@ -387,7 +395,7 @@ function relprel(){const x=RL;
 // ---- release final (a partir da ocorrência completa) ----
 function relRelato(o){const it=relItens(o),n=(o.imp||[]).length||(o.rel&&o.rel.presos)||0;
  const mat=it.length?'apreendeu '+juntaE(it.map(i=>i.t)):'atendeu a ocorrência';
- return `A ${S.equipe}, durante patrulhamento${o.bairro?' no bairro '+minus(o.bairro):''}${o.cidade?', em '+minus(o.cidade):''}, ${mat}${n?', conduzindo '+z2(n)+' '+(n>1?'pessoas':'pessoa'):''}. A ocorrência foi apresentada na ${o.deleg||'delegacia'} para as medidas legais cabíveis.`}
+ return `A ${S.equipe}, durante patrulhamento${o.bairro?' no bairro '+minus(o.bairro):''}${o.cidade?', em '+minus(o.cidade):''}, ${mat}${n?', conduzindo '+z2(n)+' '+(n>1?'pessoas':'pessoa'):''}. A ocorrência foi apresentada na ${delCurta(o.deleg)||'delegacia'} para as medidas legais cabíveis.`}
 function relFinalTxt(o,rel){const it=relItens(o),n=(o.imp||[]).length||(o.rel&&o.rel.presos)||0,ais=o.ais||((S.areas||[]).find(a=>a.b===o.bairro)||{}).a||'';
  const tit=(o.rel&&o.rel.tit)||relTitulo({tipos:{arma:o.armas.length,droga:o.drogas.length,mun:o.mun.length,preso:n,veic:o.veic.length||(o.rel&&o.rel.veic)},armas:o.armas});
  const mk=o.mike?(/^M-/i.test(o.mike)?o.mike:'M-'+o.mike):'',bo=o.boe?(/^BOE-/i.test(o.boe)?o.boe:'BOE-'+o.boe):'';
