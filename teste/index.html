@@ -133,6 +133,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=datetime-local]::-webki
 @media print{.kt td:first-child,.kt th:first-child{position:static}}
 </style>
 <style>
+@media (max-width:820px){:root,:root[data-theme]{color-scheme:dark!important}}
 html,body{height:100%}body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 header.topo,.faixa,#nova{flex:none}
 .seg{max-width:520px}.seg button{padding:6px 6px;font-size:14.5px;line-height:1.1}
@@ -152,12 +153,12 @@ header.topo,.faixa,#nova{flex:none}
 <div class="faixa"></div>
 <button id="nova" onclick="location.reload()">Nova versão disponível · toque aqui para atualizar</button>
 <div id="area">
- <iframe id="fApp" title="Raio Digital 2.0 – registro do serviço" src="app.html?v=202612151732"></iframe>
+ <iframe id="fApp" title="Raio Digital 2.0 – registro do serviço" src="app.html?v=202612151733"></iframe>
  <iframe id="fPortal" title="Portal da Tropa" hidden></iframe>
  <div id="trava" class="trava" hidden><div class="card"><h2>Área da P3</h2><p>Área restrita aos integrantes da P3, com login. Essa parte está na próxima etapa do projeto.</p></div></div>
 </div>
 <script>
-const VERSAO='202612151732';
+const VERSAO='202612151733';
 // chave do link (#k=...): guardada no celular e apagada da barra de endereço
 try{const m=location.hash.match(/k=([A-Za-z0-9]+)/);if(m){localStorage.setItem('rd2_k',m[1]);history.replaceState(null,'',location.pathname)}}catch(e){}
 const $=id=>document.getElementById(id),fA=$('fApp'),fP=$('fPortal'),tr=$('trava');
