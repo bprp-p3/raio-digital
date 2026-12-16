@@ -136,7 +136,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=datetime-local]::-webki
 @media (max-width:820px){:root,:root[data-theme]{color-scheme:dark!important}}
 html,body{height:100%}body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 header.topo,.faixa,#nova{flex:none}
-.seg{max-width:520px}.seg button{padding:6px 6px;font-size:14.5px;line-height:1.1}
+.seg{max-width:520px}.seg.dois{max-width:360px}.seg button{padding:6px 6px;font-size:14.5px;line-height:1.1}
 @media(min-width:760px){.seg{width:480px}}
 #area{flex:1;position:relative;min-height:0}
 #area iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
@@ -155,13 +155,13 @@ header.topo,.faixa,#nova{flex:none}
 <div class="faixa"></div>
 <button id="nova" onclick="location.reload()">Nova versão disponível · toque aqui para atualizar</button>
 <div id="area">
- <iframe id="fApp" title="Raio Digital 2.0 – registro do serviço" src="app.html?v=202612161950" allow="web-share; clipboard-write"></iframe>
+ <iframe id="fApp" title="Raio Digital 2.0 – registro do serviço" src="app.html?v=202612162010" allow="web-share; clipboard-write"></iframe>
  <iframe id="fPortal" title="Portal da Tropa" hidden></iframe>
- <div id="trava" class="trava" hidden><div class="card"><h2>Área da P3</h2><span class="emb">EM BREVE</span><p>Área restrita aos integrantes da P3, com login.</p></div></div>
+ <div id="trava" class="trava" hidden><div class="card"><h2>Área da P3</h2><span class="emb">RESTRITA</span><p>Área restrita aos integrantes da P3 (Planejamento e Estatística).</p><p id="travaP3txt">Entre no <b>Portal da Tropa</b> com a sua matrícula e senha. Se você é da P3, a área abre em seguida.</p></div></div>
  <div id="travaApp" class="trava" hidden><div class="card"><h2>Raio Digital 2.0</h2><span class="emb">EM BREVE</span><p>Registro do serviço, das abordagens e das ocorrências direto pelo celular, com o release pronto para o WhatsApp.</p><p>Está em teste com equipes do Batalhão e será liberado para toda a tropa em seguida.</p></div></div>
 </div>
 <script>
-const VERSAO='202612161950';
+const VERSAO='202612162010';
 // chave do link (#k=...): guardada no celular e apagada da barra de endereço
 try{const h=location.hash;if(/piloto/.test(h))localStorage.setItem('rd2_piloto','1');if(/bloquear/.test(h))localStorage.removeItem('rd2_piloto');
  const m=h.match(/k=([A-Za-z0-9]+)/);if(m)localStorage.setItem('rd2_k',m[1]);if(h)history.replaceState(null,'',location.pathname)}catch(e){}
@@ -169,13 +169,25 @@ try{const h=location.hash;if(/piloto/.test(h))localStorage.setItem('rd2_piloto',
 // Liberado só no celular que abrir o link com #piloto (P3 e equipe do piloto); #bloquear desfaz.
 let LIB=false;try{LIB=localStorage.getItem('rd2_piloto')==='1'}catch(e){}
 const $=id=>document.getElementById(id),fA=$('fApp'),fP=$('fPortal'),tr=$('trava'),tA=$('travaApp');
-if(!LIB){fA.removeAttribute('src');const b=document.querySelector('#seg button[data-m=app]');b.classList.add('lock');b.innerHTML='Raio Digital 2.0<small>EM BREVE</small>';const c=document.querySelector('#seg button[data-m=p3]');c.classList.add('lock');c.innerHTML='Área da P3<small>EM BREVE</small>'}
+if(!LIB){fA.removeAttribute('src');const b=document.querySelector('#seg button[data-m=app]');b.classList.add('lock');b.innerHTML='Raio Digital 2.0<small>EM BREVE</small>'}
+// Área da P3 (v2.5): abre só para quem entrou no Portal com matrícula da lista da P3
+let P3OK=false,MODO='';window.MODO_PEND='';
+// o botão da Área da P3 só aparece para quem entrou com matrícula da P3 (P3, 16/12/2026)
+window.portalSessao=function(se){P3OK=!!(se&&se.p3);const c=document.querySelector('#seg button[data-m=p3]');c.hidden=!P3OK;$('seg').classList.toggle('dois',!P3OK);
+ if(!P3OK&&MODO==='p3'){irModo('tropa');return}
+ $('travaP3txt').innerHTML=se?'A sua matrícula não está na lista da P3.':'Entre no <b>Portal da Tropa</b> com a sua matrícula e senha. Se você é da P3, a área abre em seguida.';
+ if(MODO==='p3')irModo('p3')};
+try{portalSessao(JSON.parse(localStorage.getItem('rd2_sess')||'null'))}catch(e){portalSessao(null)}
+window.portalPronto=function(){if(MODO==='tropa'||MODO==='p3')try{fP.contentWindow.portalModo(MODO)}catch(e){}};
 const NOMES={app:'Raio Digital 2.0',tropa:'Portal da Tropa',p3:'Área da P3'};
 window.irModo=function(m){
+ if(m==='p3'&&!P3OK)m='tropa';
  document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));$('modoTxt').textContent=NOMES[m];
  try{sessionStorage.setItem('rd2_modo',m)}catch(e){}
- fA.hidden=!(m==='app'&&LIB);tA.hidden=!(m==='app'&&!LIB);fP.hidden=m!=='tropa';tr.hidden=m!=='p3';
- if(m==='tropa'&&!fP.getAttribute('src'))fP.src='portal.html?v='+VERSAO};   // o Portal só carrega quando alguém abre
+ MODO=m;const port=m==='tropa'||(m==='p3'&&P3OK);window.MODO_PEND=m;
+ fA.hidden=!(m==='app'&&LIB);tA.hidden=!(m==='app'&&!LIB);fP.hidden=!port;tr.hidden=!(m==='p3'&&!P3OK);
+ if(port&&!fP.getAttribute('src'))fP.src='portal.html?v='+VERSAO;   // o Portal só carrega quando alguém abre
+ if(port)try{fP.contentWindow.portalModo&&fP.contentWindow.portalModo(m)}catch(e){}};
 $('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)irModo(b.dataset.m)});
 {let m='';try{m=sessionStorage.getItem('rd2_modo')||''}catch(e){}
  if(!m)m=LIB?'app':'tropa';   // tropa abre direto no Portal da Tropa
