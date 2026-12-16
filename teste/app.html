@@ -123,7 +123,7 @@ body.emb>header{display:none}@media (max-width:820px){:root,:root[data-theme]{co
  window.acNorm=v=>{v=String(v||'').trim();const d=dig(v);return /^\d{7}$/.test(d)&&d.length===v.replace(/[\s.\-]/g,'').length?d.slice(0,6)+'-'+d.slice(6):v};
 })();
 </script>
-<script src="../config.js?v=202612152058"></script><script>window.RD2_API=window.RD2_API||'https://script.google.com/macros/s/AKfycbxPuHflFeCrYhfhALzwfR_w4l9WE39ZEZG_OeYf4u2fjPrwsW3hKD36cgTFk_BU3hwN/exec'</script>
+<script src="../config.js?v=202612152109"></script><script>window.RD2_API=window.RD2_API||'https://script.google.com/macros/s/AKfycbxPuHflFeCrYhfhALzwfR_w4l9WE39ZEZG_OeYf4u2fjPrwsW3hKD36cgTFk_BU3hwN/exec'</script>
 <script>// Lista com busca ao digitar (P3, 15/12/2026). Uso: <input data-lb="nome"> + window.LB_FONTE(nome) e window.LB_ESCOLHA(input, valor)
 (function(){
  const box=document.createElement('div');box.className='acbox';box.hidden=true;box.setAttribute('role','listbox');
@@ -399,7 +399,10 @@ function relInicio(o){const b=bairroDe(o);return `Durante rondas${b?' no bairro 
 function relFinalTxt(o,rel){const it=relItens(o),n=(o.imp||[]).length||(o.rel&&o.rel.presos)||0,ais=o.ais||((S.areas||[]).find(a=>a.b===o.bairro)||{}).a||'';
  const tit=(o.rel&&o.rel.tit)||relTitulo({tipos:{arma:o.armas.length,droga:o.drogas.length,mun:o.mun.length,preso:n,veic:o.veic.length||(o.rel&&o.rel.veic)},armas:o.armas});
  const mk=o.mike?(/^M-/i.test(o.mike)?o.mike:'M-'+o.mike):'',bo=o.boe?(/^BOE-/i.test(o.boe)?o.boe:'BOE-'+o.boe):'';
- const res=(o.naturezas&&o.naturezas.length?o.naturezas.map(minus):[minus(tit)]);
+ const nats=(o.naturezas||[]).map(n=>minus(String(n).replace(/\s*-\s*(doloso|culposo)\b.*$/i,'')).replace(/\((\S)/g,(m,c)=>'('+c.toUpperCase())),natTxt=juntaE(nats);
+ const RES_ESP={MANDADO:'Cumprimento de mandado',RECAPTURADO:'Recaptura'},cont={};(o.imp||[]).forEach(p=>{const r=String(p.res||'').trim();if(r)cont[r]=(cont[r]||0)+1});
+ // resultado: procedimento de cada pessoa (APFD, AAAI, TCO…) seguido da natureza; sem pessoas, só a natureza
+ const res=Object.keys(cont).length?Object.entries(cont).map(([r,q])=>(RES_ESP[r]||r)+(q>1?' ('+z2(q)+' pessoas)':'')+(natTxt&&!RES_ESP[r]?' por '+natTxt:'')):(nats.length?nats:[minus(tit)]);
  return `SDS - PMPE - DPO - DIRESP - BPRP${ais?' - AIS '+ais:''}\n\n⚡ ${tit}\n\n✅ *LOCAL DO FATO:*\n• ${[o.logr,minus(bairroDe(o)),minus(o.cidade)+'-PE'].filter(v=>v&&v!=='-PE').join(', ')}\n\n✅ *OCORRÊNCIA:*\n${[mk,bo].filter(Boolean).map(v=>'• '+v).join('\n')||'• (informar M- e BOE)'}\n\n✅ *DATA/HORA:*\n• ${dataRel(o.fato)}\n\n✅ *RELATO DO FATO:*\n${(rel||'').trim()||'(descrever o fato de forma resumida)'}\n\n✅ *MATERIAL APREENDIDO:*\n${it.length?it.map(i=>'• '+i.t.charAt(0).toUpperCase()+i.t.slice(1)).join('\n'):'• Nenhum'}${n?'\n• '+z2(n)+' '+(n>1?'pessoas conduzidas':'pessoa conduzida'):''}\n\n✅ *RESULTADO:*\n${res.map(r=>'• '+r).join('\n')}\n\n${REL_ASSIN.map(a=>'🔰 *'+a[0]+'*\n'+a[1]).join('\n\n')}\n\n🔰 *POLÍCIA MILITAR DE PERNAMBUCO, NOSSA PRESENÇA SUA SEGURANÇA!*`}
 function relfinal(){const o=S.ocs[RLF];bar(`<button data-a="voltar">Voltar ao serviço</button>`);if(!o)return'<p>Ocorrência não encontrada.</p>';
  if(o.relRes==null||!o.relEd)o.relRes=o.relRes&&o.relEd?o.relRes:'';const t=relFinalTxt(o,o.relRes),n=o.relRes.length;
