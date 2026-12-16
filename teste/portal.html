@@ -756,18 +756,68 @@ function baixarDpo(){csv('relatorio_dpo_'+DP.d+'.csv','Relatório DPO · serviç
 render();
 
 // página única: Meu extrato só com login (próxima etapa); Área da P3 fica no botão do topo da página
-vExt=function(){document.getElementById('main').innerHTML='<div class="card crit"><div class="tt" style="font-size:22px;font-weight:700">Meu extrato</div><p style="margin:4px 0 8px"><span class=\"emb\" style=\"display:inline-block;background:var(--gold);color:#1a1a1a;font:700 12px Barlow,system-ui,sans-serif;letter-spacing:.06em;padding:3px 9px;border-radius:4px\">EM BREVE</span></p><p class="mut">Seu extrato pessoal (pontos, ocorrências e posição na GAT4), com acesso por matrícula e senha.</p></div>'};
+// Meu extrato com login (servidor v2.4): matrícula + senha; primeiro acesso pelo CPF completo ou código da P3.
+// Conectado por 30 dias neste aparelho. O servidor confere a sessão a cada abertura do Portal.
+function lerSess(){try{const x=JSON.parse(localStorage.getItem('rd2_sess')||'null');if(x&&x.t&&x.exp>Date.now())return x}catch(e){}return null}
+let SESS=lerSess();if(SESS)S.mat=SESS.m;
+const DISP=(navigator.userAgent.match(/iPhone|iPad|Android|Windows|Macintosh|Linux/)||['?'])[0];
+function sairPortal(){try{localStorage.removeItem('rd2_sess')}catch(e){}SESS=null;S.mat='';LG={modo:'login'};render()}
+if(SESS&&window.RD2_CHAMA)RD2_CHAMA('portalSessao',[SESS.t]).then(r=>{SESS=Object.assign(SESS,r);try{localStorage.setItem('rd2_sess',JSON.stringify(SESS))}catch(e){}})
+ .catch(e=>{if(String(e.message)==='SESSAO'){try{localStorage.removeItem('rd2_sess')}catch(x){}SESS=null;S.mat='';if(S.aba==='ext')render()}});
+let LG={modo:'login'};
+// enquanto o servidor não tiver o login (v2.4), a aba continua "em breve"
+let LOGIN_OK=null;if(window.RD2_CHAMA)RD2_CHAMA('versao').then(v=>{LOGIN_OK=parseFloat(v)>=2.4;if(S.aba==='ext')render()}).catch(()=>{LOGIN_OK=false;if(S.aba==='ext')render()});
+const vExtBase=vExt;
+vExt=function(){
+ if(LOGIN_OK===false&&!SESS){document.getElementById('main').innerHTML='<div class="card crit"><div style="font-size:22px;font-weight:700">Meu extrato</div><p style="margin:4px 0 8px"><span style="display:inline-block;background:var(--gold);color:#1a1a1a;font:700 12px Barlow,system-ui,sans-serif;letter-spacing:.06em;padding:3px 9px;border-radius:4px">EM BREVE</span></p><p class="mut">Seu extrato pessoal (pontos, ocorrências e posição na GAT4), com acesso por matrícula e senha.</p></div>';return}
+ if(LOGIN_OK===null&&!SESS){document.getElementById('main').innerHTML='<div class="card mut">Carregando…</div>';return}
+ if(!SESS){telaLogin();return}
+ S.mat=SESS.m;vExtBase();
+ const c=document.querySelector('#main .card');if(c&&c.querySelector('#mat'))c.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="min-width:0"><div class="mut" style="font-size:12px">Conectado como</div><div style="font-weight:600">${esc((SESS.g||'')+' '+(SESS.n||''))} · ${esc(SESS.m)}</div></div><button class="b" onclick="sairPortal()">Sair</button></div>`;
+};
+function telaLogin(){
+ const pa=LG.modo==='primeiro',es=LG.modo==='esqueci';
+ const inp=(id,lab,tipo,ph,ac)=>`<div style="margin:10px 0"><label for="${id}">${lab}</label><input id="${id}" type="${tipo}" placeholder="${ph}" autocomplete="${ac}" ${tipo==='tel'?'inputmode="numeric"':''} style="width:100%;box-sizing:border-box" onkeydown="if(event.key==='Enter')lgEnviar()"></div>`;
+ let h=`<div class="card" style="max-width:520px"><div style="font-size:22px;font-weight:700">Meu extrato</div>`;
+ if(es)h+=`<p class="mut">Procure a <b>P3</b>. Ela gera um <b>código de primeiro acesso</b> (6 números, vale por 3 dias) para você criar uma senha nova.</p><p class="mut">Com o código em mãos, toque em <b>Primeiro acesso</b> e digite o código no lugar do CPF.</p><button class="b" onclick="LG={modo:'primeiro'};render()">Primeiro acesso</button> <button class="b" onclick="LG={modo:'login'};render()">Voltar</button>`;
+ else{
+  h+=pa?`<p class="mut" style="margin:4px 0 6px">Primeira vez aqui? Confirme quem você é e crie a sua senha. O CPF é conferido com o cadastro do Batalhão e não fica guardado.</p>`:`<p class="mut" style="margin:4px 0 6px">Entre com sua matrícula e senha. Só você vê o seu extrato. O celular fica conectado por 30 dias.</p>`;
+  h+=inp('lg-m','Matrícula','tel','000000-0','username');
+  if(pa)h+=inp('lg-c','CPF (11 números) ou código da P3 (6 números)','tel','Só números','off')+inp('lg-s','Crie uma senha (mínimo 6 caracteres)','password','','new-password')+inp('lg-s2','Repita a senha','password','','new-password');
+  else h+=inp('lg-s','Senha','password','','current-password');
+  h+=`<div id="lg-msg" class="crit" style="display:none;margin:8px 0"></div><button id="lg-bt" class="b pri" style="width:100%;margin-top:6px" onclick="lgEnviar()">${pa?'Criar senha e entrar':'Entrar'}</button>
+  <div style="display:flex;justify-content:space-between;gap:10px;margin-top:12px;flex-wrap:wrap">${pa?`<a href="#" onclick="LG={modo:'login'};render();return false">Já tenho senha</a>`:`<a href="#" onclick="LG={modo:'primeiro'};render();return false">Primeiro acesso</a>`}<a href="#" onclick="LG={modo:'esqueci'};render();return false">Esqueci a senha</a></div>`;
+ }
+ document.getElementById('main').innerHTML=h+`</div>`;
+}
+window.lgEnviar=function(){
+ const v=id=>(document.getElementById(id)||{}).value||'',msg=document.getElementById('lg-msg'),bt=document.getElementById('lg-bt');
+ const aviso=t=>{msg.textContent=t;msg.style.display='block'};
+ const m=v('lg-m').trim(),s=v('lg-s');
+ if(!/\d{6,7}/.test(m.replace(/\D/g,'')))return aviso('Digite a sua matrícula.');
+ let fn,args;
+ if(LG.modo==='primeiro'){const c=v('lg-c').replace(/\D/g,'');
+  if(c.length!==11&&c.length!==6)return aviso('Digite o CPF completo (11 números) ou o código de 6 números da P3.');
+  if(s.length<6)return aviso('A senha precisa ter pelo menos 6 caracteres.');
+  if(s!==v('lg-s2'))return aviso('As duas senhas não estão iguais.');
+  fn='portalPrimeiroAcesso';args=[m,c,s,DISP]}
+ else{if(!s)return aviso('Digite a sua senha.');fn='portalLogin';args=[m,s,DISP]}
+ bt.disabled=true;bt.textContent='Conferindo…';msg.style.display='none';
+ RD2_CHAMA(fn,args).then(r=>{SESS=r;try{localStorage.setItem('rd2_sess',JSON.stringify(r))}catch(e){}S.mat=r.m;LG={modo:'login'};render()})
+  .catch(e=>{bt.disabled=false;bt.textContent=LG.modo==='primeiro'?'Criar senha e entrar':'Entrar';aviso(String(e.message)==='CHAVE'?'Abra o Portal pelo link do BPRP LINKS.':(/Failed to fetch|HTTP/.test(e.message)?'Sem conexão com o servidor. Tente de novo.':e.message))});
+};
 window.modo=function(m){if(m!=='tropa'){try{parent.irModo('p3')}catch(e){}return}};
 </script>
-<script src="../config.js?v=202612161900"></script>
+<script src="../config.js?v=202612162000"></script>
 <script>window.RD2_API=window.RD2_API||'https://script.google.com/macros/s/AKfycbxPuHflFeCrYhfhALzwfR_w4l9WE39ZEZG_OeYf4u2fjPrwsW3hKD36cgTFk_BU3hwN/exec'</script>
 <script>
 if(window.top!==window)document.body.classList.add('emb');
 // Dados do Portal: pede ao servidor só a versão; baixa tudo de novo apenas quando mudou (fica guardado no celular).
 (function(){
  const API=window.RD2_API||'';let K='';try{K=localStorage.getItem('rd2_k')||''}catch(e){}
- const chama=fn=>fetch(API,{method:'POST',body:JSON.stringify({fn,args:[],k:K}),credentials:'omit',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'}})
+ const chama=(fn,args)=>fetch(API,{method:'POST',body:JSON.stringify({fn,args:args||[],k:K}),credentials:'omit',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'}})
   .then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(j=>{if(j.ok)return j.r;throw new Error(j.e==='CHAVE'?'CHAVE':j.e)});
+ window.RD2_CHAMA=chama;
  const CACHE='rd2-portal',URLC='dados-portal';
  async function lerCache(){try{const c=await caches.open(CACHE);const r=await c.match(URLC);return r?await r.json():null}catch(e){return null}}
  async function gravaCache(x){try{const c=await caches.open(CACHE);await c.put(URLC,new Response(JSON.stringify(x)))}catch(e){}}
