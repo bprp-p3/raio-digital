@@ -756,10 +756,10 @@ function baixarDpo(){csv('relatorio_dpo_'+DP.d+'.csv','Relatório DPO · serviç
 render();
 
 // página única: Meu extrato só com login (próxima etapa); Área da P3 fica no botão do topo da página
-vExt=function(){document.getElementById('main').innerHTML='<div class="card crit"><div class="tt" style="font-size:22px;font-weight:700">Meu extrato</div><p class="mut">Seu extrato pessoal (pontos, ocorrências e posição) vai abrir com login por matrícula e senha. Essa parte está na próxima etapa do projeto.</p></div>'};
+vExt=function(){document.getElementById('main').innerHTML='<div class="card crit"><div class="tt" style="font-size:22px;font-weight:700">Meu extrato</div><p style="margin:4px 0 8px"><span class=\"emb\" style=\"display:inline-block;background:var(--gold);color:#1a1a1a;font:700 12px Barlow,system-ui,sans-serif;letter-spacing:.06em;padding:3px 9px;border-radius:4px\">EM BREVE</span></p><p class="mut">Seu extrato pessoal (pontos, ocorrências e posição na GAT4), com acesso por matrícula e senha.</p></div>'};
 window.modo=function(m){if(m!=='tropa'){try{parent.irModo('p3')}catch(e){}return}};
 </script>
-<script src="../config.js?v=202612152113"></script>
+<script src="../config.js?v=202612161900"></script>
 <script>window.RD2_API=window.RD2_API||'https://script.google.com/macros/s/AKfycbxPuHflFeCrYhfhALzwfR_w4l9WE39ZEZG_OeYf4u2fjPrwsW3hKD36cgTFk_BU3hwN/exec'</script>
 <script>
 if(window.top!==window)document.body.classList.add('emb');
