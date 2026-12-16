@@ -779,7 +779,7 @@ window.acGerar=function(){const v=document.getElementById('ac-m').value,out=docu
   .catch(e=>{out.innerHTML='<div class="crit" style="margin-top:8px">'+esc(e.message)+'</div>'})};
 try{if(parent.MODO_PEND==='p3'&&SESS.p3)modo('p3')}catch(e){}
 </script>
-<script src="../config.js?v=202612162010"></script>
+<script src="../config.js?v=202612162030"></script>
 <script>window.RD2_API=window.RD2_API||'https://script.google.com/macros/s/AKfycbxPuHflFeCrYhfhALzwfR_w4l9WE39ZEZG_OeYf4u2fjPrwsW3hKD36cgTFk_BU3hwN/exec'</script>
 <script>
 if(window.top!==window)document.body.classList.add('emb');
@@ -798,10 +798,18 @@ if(window.top!==window)document.body.classList.add('emb');
  const avisaCasca=s=>{try{parent.portalSessao&&parent.portalSessao(s)}catch(e){}};
  const faixa=on=>{const a=$('ateTxt');if(a&&a.parentElement)a.parentElement.style.display=on?'':'none'};
  window.sairPortal0=async function(){try{localStorage.removeItem('rd2_sess')}catch(e){}await limpaCache();avisaCasca(null);location.reload()};
+ // Abre na hora com os dados guardados no celular e confere a versão em segundo plano (sinal fraco na rua).
+ // Primeira vez (ou depois de Sair): baixa tudo numa chamada só.
+ function sessaoCaiu(){try{localStorage.removeItem('rd2_sess')}catch(x){}limpaCache();avisaCasca(null);window.SESS=null;$('nav')&&($('nav').innerHTML='');telaLogin('Sua sessão terminou. Entre de novo com sua matrícula e senha.')}
+ function avisoNovos(){if($('novos'))return;const d=document.createElement('button');d.id='novos';d.textContent='Dados novos disponíveis · toque para atualizar';
+  d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:99;border:0;border-radius:22px;padding:10px 16px;background:var(--gold);color:#1a1a1a;font:600 14px Barlow,system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35)';
+  d.onclick=()=>location.reload();document.body.appendChild(d)}
  async function dados(se){
-  const cache=await lerCache();let v='';
-  try{v=await chama('portalVersao',[se.t])}catch(e){if(String(e.message)!=='SESSAO'&&cache&&cache.m===se.m)return cache.d;throw e}
-  if(cache&&cache.v===v&&cache.m===se.m)return cache.d;
+  const cache=await lerCache();
+  if(cache&&cache.m===se.m){
+   chama('portalVersao',[se.t]).then(async v=>{if(v&&v!==cache.v){const x=await chama('portalDados',[se.t]);await gravaCache({v:x.v,d:x.d,m:se.m});avisoNovos()}})
+    .catch(e=>{if(String(e.message)==='SESSAO')sessaoCaiu()});
+   return cache.d}
   const x=await chama('portalDados',[se.t]);await gravaCache({v:x.v,d:x.d,m:se.m});return x.d}
  function erro(m){main().innerHTML='<div id="carga">'+m+'<br><button onclick="location.reload()">Tentar de novo</button></div>'}
  function inicia(){
@@ -815,7 +823,7 @@ if(window.top!==window)document.body.classList.add('emb');
    const sc=document.createElement('script');sc.textContent=$('codigo').textContent;document.body.appendChild(sc);
    try{parent.portalPronto&&parent.portalPronto()}catch(e){}
   }).catch(e=>{const m=String(e.message);
-   if(m==='SESSAO'){try{localStorage.removeItem('rd2_sess')}catch(x){}limpaCache();avisaCasca(null);telaLogin('Sua sessão terminou. Entre de novo com sua matrícula e senha.')}
+   if(m==='SESSAO')sessaoCaiu();
    else if(m==='CHAVE')erro('Chave de acesso inválida. Abra pelo link do <b>BPRP LINKS</b>.');
    else erro('Sem conexão com o servidor agora. Os dados aparecem quando o sinal voltar.')})}
  // ---------- tela de entrada ----------
