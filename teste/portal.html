@@ -778,8 +778,14 @@ window.acGerar=function(){const v=document.getElementById('ac-m').value,out=docu
  RD2_CHAMA('p3GerarCodigo',[SESS.t,v]).then(r=>{out.innerHTML=`<div class="card" style="border-left:4px solid var(--gold);margin-top:10px"><div class="mut">${esc(r.g+' '+r.n)} · ${esc(r.m)}</div><div style="font:700 36px Barlow,system-ui,sans-serif;letter-spacing:.18em;margin:4px 0">${r.cod}</div><div class="mut">Vale por 3 dias, uma única vez. No Portal: <b>Primeiro acesso</b> → digitar este código no lugar do CPF e criar a senha.</div></div>`})
   .catch(e=>{out.innerHTML='<div class="crit" style="margin-top:8px">'+esc(e.message)+'</div>'})};
 try{if(parent.MODO_PEND==='p3'&&SESS.p3)modo('p3')}catch(e){}
+// volta para a mesma aba depois da atualização automática e avisa por 3 segundos
+try{const x=JSON.parse(sessionStorage.getItem('rd2_aba')||'null');sessionStorage.removeItem('rd2_aba');
+ if(x){if(x.m==='p3'&&SESS.p3&&S.modo!=='p3')modo('p3');if(x.a)aba(x.a);
+  const d=document.createElement('div');d.textContent='Dados atualizados até '+(document.getElementById('ateTxt')||{}).textContent;
+  d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:99;border-radius:22px;padding:9px 16px;background:var(--gold);color:#1a1a1a;font:600 14px Barlow,system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35)';
+  document.body.appendChild(d);setTimeout(()=>d.remove(),3000)}}catch(e){}
 </script>
-<script src="../config.js?v=202612162030"></script>
+<script src="../config.js?v=202612162025"></script>
 <script>window.RD2_API=window.RD2_API||'https://script.google.com/macros/s/AKfycbxPuHflFeCrYhfhALzwfR_w4l9WE39ZEZG_OeYf4u2fjPrwsW3hKD36cgTFk_BU3hwN/exec'</script>
 <script>
 if(window.top!==window)document.body.classList.add('emb');
@@ -801,9 +807,8 @@ if(window.top!==window)document.body.classList.add('emb');
  // Abre na hora com os dados guardados no celular e confere a versão em segundo plano (sinal fraco na rua).
  // Primeira vez (ou depois de Sair): baixa tudo numa chamada só.
  function sessaoCaiu(){try{localStorage.removeItem('rd2_sess')}catch(x){}limpaCache();avisaCasca(null);window.SESS=null;$('nav')&&($('nav').innerHTML='');telaLogin('Sua sessão terminou. Entre de novo com sua matrícula e senha.')}
- function avisoNovos(){if($('novos'))return;const d=document.createElement('button');d.id='novos';d.textContent='Dados novos disponíveis · toque para atualizar';
-  d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:99;border:0;border-radius:22px;padding:10px 16px;background:var(--gold);color:#1a1a1a;font:600 14px Barlow,system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35)';
-  d.onclick=()=>location.reload();document.body.appendChild(d)}
+ // dados novos chegaram em segundo plano: o Portal se atualiza sozinho, na mesma aba (sem o policial tocar em nada)
+ function avisoNovos(){try{sessionStorage.setItem('rd2_aba',JSON.stringify({m:S.modo,a:S.aba,ok:1}))}catch(e){}location.reload()}
  async function dados(se){
   const cache=await lerCache();
   if(cache&&cache.m===se.m){
