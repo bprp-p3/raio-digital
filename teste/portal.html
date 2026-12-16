@@ -782,7 +782,7 @@ function telaLogin(){
  if(es)h+=`<p class="mut">Procure a <b>P3</b>. Ela gera um <b>código de primeiro acesso</b> (6 números, vale por 3 dias) para você criar uma senha nova.</p><p class="mut">Com o código em mãos, toque em <b>Primeiro acesso</b> e digite o código no lugar do CPF.</p><button class="b" onclick="LG={modo:'primeiro'};render()">Primeiro acesso</button> <button class="b" onclick="LG={modo:'login'};render()">Voltar</button>`;
  else{
   h+=pa?`<p class="mut" style="margin:4px 0 6px">Primeira vez aqui? Confirme quem você é e crie a sua senha. O CPF é conferido com o cadastro do Batalhão e não fica guardado.</p>`:`<p class="mut" style="margin:4px 0 6px">Entre com sua matrícula e senha. Só você vê o seu extrato. O celular fica conectado por 30 dias.</p>`;
-  h+=inp('lg-m','Matrícula','tel','000000-0','username');
+  h+=inp('lg-m','Matrícula (com ou sem o dígito)','tel','Só números','username');
   if(pa)h+=inp('lg-c','CPF (11 números) ou código da P3 (6 números)','tel','Só números','off')+inp('lg-s','Crie uma senha (mínimo 6 caracteres)','password','','new-password')+inp('lg-s2','Repita a senha','password','','new-password');
   else h+=inp('lg-s','Senha','password','','current-password');
   h+=`<div id="lg-msg" class="crit" style="display:none;margin:8px 0"></div><button id="lg-bt" class="b pri" style="width:100%;margin-top:6px" onclick="lgEnviar()">${pa?'Criar senha e entrar':'Entrar'}</button>
@@ -808,7 +808,7 @@ window.lgEnviar=function(){
 };
 window.modo=function(m){if(m!=='tropa'){try{parent.irModo('p3')}catch(e){}return}};
 </script>
-<script src="../config.js?v=202612162000"></script>
+<script src="../config.js?v=202612161930"></script>
 <script>window.RD2_API=window.RD2_API||'https://script.google.com/macros/s/AKfycbxPuHflFeCrYhfhALzwfR_w4l9WE39ZEZG_OeYf4u2fjPrwsW3hKD36cgTFk_BU3hwN/exec'</script>
 <script>
 if(window.top!==window)document.body.classList.add('emb');
