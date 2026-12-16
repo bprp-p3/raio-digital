@@ -233,7 +233,8 @@ function render(){
 function periodo(ini,fim){if(ini>fim)[ini,fim]=[fim,ini];return OC.filter(o=>o.d>=ini&&o.d<=fim)}
 function ultDia(m){const[y,mm]=m.split('-').map(Number);return m+'-'+String(new Date(y,mm,0).getDate()).padStart(2,'0')}
 function atalhos(mx=DMAX,mn=DMIN){const m=mx.slice(0,7);const y=+m.slice(0,4),mm=+m.slice(5,7);const ant=mm==1?(y-1)+'-12':y+'-'+String(mm-1).padStart(2,'0');
- return [[fm(m),m+'-01',ultDia(m)],[fm(ant),ant+'-01',ultDia(ant)],['Ano '+y,y+'-01-01',y+'-12-31'],['Ano '+(y-1),(y-1)+'-01-01',(y-1)+'-12-31'],['Desde '+mn.slice(0,4),mn,mx]]}
+ const an=[];for(let k=y;k>=+mn.slice(0,4);k--)an.push(['Ano '+k,k+'-01-01',k+'-12-31']);
+ return [[fm(m),m+'-01',ultDia(m)],[fm(ant),ant+'-01',ultDia(ant)],...an,['Desde '+mn.slice(0,4),mn,mx]]}
 // st = objeto com ini/fim; nome = nome global do objeto; fn = função que redesenha
 const FO={};const largo=()=>innerWidth>=760;
 function painel(id,tit,resumo,corpo){const o=FO[id]??largo();return `<div class="card fil noprint"><button class="filhd" aria-expanded="${o}" onclick="FO['${id}']=${!o};render()"><span class="ft">${tit}</span><span class="fr">${esc(resumo)}</span><span class="fb">${o?'Fechar':'Alterar'}</span></button>${o?`<div class="filbd">${corpo}</div>`:''}</div>`}
@@ -264,7 +265,7 @@ const num=(v,d)=>String((+v).toFixed(d)).replace('.',',');
 function csv(nome,crit,cab_,linhas){let c='\ufeff'+(crit?'Critério;'+crit.replace(/;/g,',')+'\n':'')+(cab_.length?cab_.join(';')+'\n':'')+linhas.map(l=>l.map(x=>String(x).replace(/;/g,',')).join(';')).join('\n')+'\n';salvar(nome,c)}
 // Meu extrato reúne o que era \"Minha pontuação\" (P3, 14/12/2026): com login, mostra só o próprio policial
 function gatBloco(m){const g=gatRows(gAtual).find(r=>r.m==m);const gf=gFech!=gAtual?gatRows(gFech).find(r=>r.m==m):null;
- return `<div style="margin:10px 0 4px">${g?`GAT4 de ${nomeM(gAtual)} (${gParc(gAtual)?'parcial, até '+gInfo(gAtual).ate:'fechada'}): <b>${g.pos}º</b> ${tagSt(g.st)}`:'Sem registro na GAT4 (oficiais não concorrem).'}${gParc(gAtual)&&g?'<div class="mut" style="margin-top:2px">A posição muda a cada atualização até o fim do mês. A lista oficial é fechada pela P3 no dia 1º do mês seguinte.</div>':''}${gf?`<div style="margin-top:6px">GAT4 de ${nomeM(gFech)} (fechada): <b>${gf.pos}º</b> ${tagSt(gf.st)}</div>`:''}</div>`}
+ return `<div style="margin:10px 0 4px">${g?`GAT4 de ${nomeM(gAtual)} (${gParc(gAtual)?'parcial, até '+gInfo(gAtual).ate:'fechada'}): <b>${g.pos}º</b> ${tagSt(g.st)}`:'Sem registro na GAT4 (oficiais não concorrem).'}${gParc(gAtual)&&g?'<div class="mut" style="margin-top:2px">A posição muda a cada atualização até o fim do mês. A lista oficial é fechada pela P3 no primeiro dia útil do mês seguinte.</div>':''}${gf?`<div style="margin-top:6px">GAT4 de ${nomeM(gFech)} (fechada): <b>${gf.pos}º</b> ${tagSt(gf.st)}</div>`:''}</div>`}
 function graf12(m){const ult=MESES.slice(-12);const vals=ult.map(x=>(agreg(periodo(x+'-01',ultDia(x)))[m]||{pt:0}).pt);const mx=Math.max(1,...vals);
  return `<div class="card"><div class="mut" style="margin-bottom:6px">Pontos nos últimos 12 meses (cada mês pela regra do Comando da época)</div>${ult.map((x,i)=>`<div style="display:flex;align-items:center;gap:8px;margin:3px 0"><span style="width:62px" class="mut">${fm(x)}</span><div style="flex:1;background:var(--bg);border-radius:4px"><div class="bar" style="width:${vals[i]/mx*100}%"></div></div><span style="width:70px;text-align:right">${f0(vals[i])}</span></div>`).join('')}</div>`}
 function vMinha(){
@@ -275,7 +276,7 @@ function vMinha(){
  else{
   const A=agreg(periodo(gAtual+'-01',ultDia(gAtual)))[S.mat]||{oc:0,ar:0,dk:0,pt:0};const ab=MN[+gAtual.slice(5)-1].slice(0,3);
   h+=`<div class="card"><div style="font-size:16px;font-weight:600">${esc(nomeP(S.mat))}</div><div class="mut">${esc(S.mat)} · ${esc(p.c)}</div>
-  <div style="margin:10px 0">${g?`GAT4 de ${nomeM(gAtual)} (${gParc(gAtual)?'parcial, até '+gInfo(gAtual).ate:'fechada'}): <b>${g.pos}º</b> ${tagSt(g.st)}`:'Sem registro na GAT4 (oficiais não concorrem).'}${gParc(gAtual)?'<div class="mut" style="margin-top:2px">A posição muda a cada atualização até o fim do mês. A lista oficial é fechada pela P3 no dia 1º do mês seguinte.</div>':''}${gf?`<div style="margin-top:6px">GAT4 de ${nomeM(gFech)} (fechada): <b>${gf.pos}º</b> ${tagSt(gf.st)}</div>`:''}</div>
+  <div style="margin:10px 0">${g?`GAT4 de ${nomeM(gAtual)} (${gParc(gAtual)?'parcial, até '+gInfo(gAtual).ate:'fechada'}): <b>${g.pos}º</b> ${tagSt(g.st)}`:'Sem registro na GAT4 (oficiais não concorrem).'}${gParc(gAtual)?'<div class="mut" style="margin-top:2px">A posição muda a cada atualização até o fim do mês. A lista oficial é fechada pela P3 no primeiro dia útil do mês seguinte.</div>':''}${gf?`<div style="margin-top:6px">GAT4 de ${nomeM(gFech)} (fechada): <b>${gf.pos}º</b> ${tagSt(gf.st)}</div>`:''}</div>
   <div class="kpis"><div class="kpi"><small>Ocorrências ${ab}</small><b>${A.oc}</b></div><div class="kpi"><small>Armas industriais ${ab}</small><b>${A.ar}</b></div><div class="kpi"><small>Drogas ${ab} (kg)</small><b>${f2(A.dk)}</b></div><div class="kpi"><small>Pontos ${ab}</small><b>${f0(A.pt)}</b></div></div>
   <div style="margin-top:10px" class="row"><button class="b" onclick="aba('ext')">Ver meu extrato</button><button class="b" onclick="aba('gat4')">Ver lista da GAT4</button></div></div>`;
   const ult=MESES.slice(-12);const vals=ult.map(m=>(agreg(periodo(m+'-01',ultDia(m)))[S.mat]||{pt:0}).pt);const mx=Math.max(1,...vals);
@@ -291,7 +292,7 @@ function vGat4(){
  const cnt=s=>hab.filter(r=>r.st.replace('Habilitado por ','')==s).length;
  let h=`${S.modo=='p3'?cab('Lista GAT4 · '+nomeM(M_),(par?'Parcial até '+gInfo(M_).ate:'Fechada')+' · 134 cotas'):''}<div class="card noprint"><div class="chips">${[...GMESES].reverse().map(m=>`<span class="chip ${m==M_?'on':''}" onclick="S.mesG='${m}';vGat4()">${nomeM(m)} · ${gParc(m)?'parcial':'fechada'}</span>`).join('')}</div></div>
  <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div style="font-size:16px;font-weight:600">GAT4 · ${nomeM(M_)}</div><div class="mut">${gRot(M_)}</div></div><span class="tag ${par?'t-wa':'t-ok'}">${par?'Parcial':'Fechada'}</span></div>
- ${par?`<div class="mut" style="margin-top:8px">Situação atual da concorrência, para acompanhamento. Muda a cada atualização até o último dia do mês. No dia 1º a P3 fecha a lista oficial dos contemplados (PDF e planilha), e a contagem do mês seguinte começa do zero.</div>`:''}
+ ${par?`<div class="mut" style="margin-top:8px">Situação atual da concorrência, para acompanhamento. Muda a cada atualização até o último dia do mês. No primeiro dia útil do mês seguinte a P3 fecha a lista oficial dos contemplados (PDF e planilha), e a contagem do mês seguinte começa do zero.</div>`:''}
  <div class="kpis" style="margin-top:10px"><div class="kpi"><small>Habilitados</small><b>${hab.length}/134</b></div><div class="kpi"><small>Vagas</small><b>${134-hab.length}</b></div><div class="kpi"><small>Concorrendo</small><b>${rows.length}</b></div><div class="kpi"><small>Com pontos no mês</small><b>${rows.filter(r=>r.pt>0).length}</b></div></div>
  <div class="mut" style="margin-top:8px">${crits.slice(1).map(c=>c+': '+cnt(c)).join(' · ')}</div></div>
  <div class="card"><div class="noprint"><div class="fg2"><div><label>Buscar matrícula ou nome</label><input data-ac autocomplete="off" value="${esc(G.q)}" placeholder="4 números da matrícula ou nome" oninput="G.q=this.value;tabG()"></div><div><label>CPRP</label>${sel('gc',[['','Todas'],['1ª CPRP','1ª CPRP'],['2ª CPRP','2ª CPRP'],['3ª CPRP','3ª CPRP'],['PCSv','PCSv']],G.cprp,"G.cprp=this.value;tabG()")}</div></div>
@@ -808,7 +809,7 @@ window.lgEnviar=function(){
 };
 window.modo=function(m){if(m!=='tropa'){try{parent.irModo('p3')}catch(e){}return}};
 </script>
-<script src="../config.js?v=202612161930"></script>
+<script src="../config.js?v=202612161940"></script>
 <script>window.RD2_API=window.RD2_API||'https://script.google.com/macros/s/AKfycbxPuHflFeCrYhfhALzwfR_w4l9WE39ZEZG_OeYf4u2fjPrwsW3hKD36cgTFk_BU3hwN/exec'</script>
 <script>
 if(window.top!==window)document.body.classList.add('emb');
