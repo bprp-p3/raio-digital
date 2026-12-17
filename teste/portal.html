@@ -213,7 +213,7 @@ const GRUPOS={'Oficiais':['CEL','TC','MAJ','CAP','1º TEN','2º TEN','ASP'],'Sub
 // lista montada a partir do Pecúlio: posto novo (ex.: CEL, 1º TEN) aparece sozinho; posto fora da hierarquia conhecida entra no fim
 const PGL=[...HIER.filter(g=>Object.values(CAD).some(c=>c.g==g)),...[...new Set(Object.values(CAD).map(c=>c.g).filter(g=>g&&!HIER.includes(g)))]];
 const MESES=[...new Set(OC.map(o=>o.d.slice(0,7)))].filter(m=>m>='2023-01').sort();const ANOS=[...new Set(MESES.map(m=>m.slice(0,4)))];
-const DMAX=OC.reduce((m,o)=>o.d>m?o.d:m,'2023-01-01'),DMIN='2023-01-01';
+const DMAX=OC.reduce((m,o)=>o.d>m?o.d:m,window.ATE_ISO||'2023-01-01'),DMIN='2023-01-01';
 const fd=d=>d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4);
 const NM=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 const fm=m=>NM[+m.slice(5,7)-1]+'/'+m.slice(0,4);
@@ -226,7 +226,7 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
 function modo(m){S.modo=m;S.aba=m=='tropa'?'gat4':'medida';document.getElementById('mTropa').classList.toggle('on',m=='tropa');document.getElementById('mP3').classList.toggle('on',m=='p3');document.getElementById('modoTxt').textContent=m=='p3'?'Área da P3':'Portal da Tropa';render();window.scrollTo(0,0)}
 function aba(a){S.aba=a;render();const n=document.getElementById('nav');if(n.getBoundingClientRect().top<=0)window.scrollTo(0,n.offsetTop)}
 function render(){
- const abas=S.modo=='tropa'?[['gat4','GAT4'],['ptropa','Protocolos'],['rank','Ranking geral'],['ext','Meu extrato'],['regras','Regras e pontuações']]:[['proto','Painel de Protocolos'],['medida','Ranking sob medida'],['dpo','Relatório DPO'],['sace','Ocorrências para a SACE'],['ocorr','Ocorrências e apreensões'],['comp','Comparativo anual'],['gat4','GAT4 (P3)'],['acessos','Acessos ao Portal']];
+ const abas=S.modo=='tropa'?[['gat4','GAT4'],['ptropa','Protocolos'],...(window.GEST?[['rank','Ranking geral']]:[]),['ext','Meu extrato'],['regras','Regras e pontuações']]:[['proto','Painel de Protocolos'],['medida','Ranking sob medida'],['dpo','Relatório DPO'],['sace','Ocorrências para a SACE'],['ocorr','Ocorrências e apreensões'],['comp','Comparativo anual'],['gat4','GAT4 (P3)'],['acessos','Acessos ao Portal']];
  document.getElementById('nav').innerHTML=abas.map(([k,t])=>`<button class="${S.aba==k?'on':''}" onclick="aba('${k}')">${t}</button>`).join('');
  ({minha:vMinha,gat4:vGat4,ptropa:vProtoT,rank:vRank,ext:vExt,medida:vMedida,comp:vComp,regras:vRegras,ocorr:vOcorr,sace:vSace,dpo:vDpo,proto:vProto,acessos:vAcessos})[S.aba]();
 }
@@ -293,7 +293,7 @@ function vGat4(){
  let h=`${S.modo=='p3'?cab('Lista GAT4 · '+nomeM(M_),(par?'Parcial até '+gInfo(M_).ate:'Fechada')+' · 134 cotas'):''}<div class="card noprint"><div class="chips">${[...GMESES].reverse().map(m=>`<span class="chip ${m==M_?'on':''}" onclick="S.mesG='${m}';vGat4()">${nomeM(m)} · ${gParc(m)?'parcial':'fechada'}</span>`).join('')}</div></div>
  <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><div style="font-size:16px;font-weight:600">GAT4 · ${nomeM(M_)}</div><div class="mut">${gRot(M_)}</div></div><span class="tag ${par?'t-wa':'t-ok'}">${par?'Parcial':'Fechada'}</span></div>
  ${par?`<div class="mut" style="margin-top:8px">Situação atual da concorrência, para acompanhamento. Muda a cada atualização até o último dia do mês. No primeiro dia útil do mês seguinte a P3 fecha a lista oficial dos contemplados (PDF e planilha), e a contagem do mês seguinte começa do zero.</div>`:''}
- <div class="kpis" style="margin-top:10px"><div class="kpi"><small>Habilitados</small><b>${hab.length}/134</b></div><div class="kpi"><small>Vagas</small><b>${134-hab.length}</b></div><div class="kpi"><small>Concorrendo</small><b>${rows.length}</b></div><div class="kpi"><small>Com pontos no mês</small><b>${rows.filter(r=>r.pt>0).length}</b></div></div>
+ <div class="kpis" style="margin-top:10px"><div class="kpi"><small>Habilitados</small><b>${hab.length}/134</b></div><div class="kpi"><small>Vagas</small><b>${134-hab.length}</b></div><div class="kpi"><small>Concorrendo</small><b>${((D.gatTot||{})[M_]||{}).conc??rows.length}</b></div><div class="kpi"><small>Com pontos no mês</small><b>${((D.gatTot||{})[M_]||{}).pts??rows.filter(r=>r.pt>0).length}</b></div></div>
  <div class="mut" style="margin-top:8px">${crits.slice(1).map(c=>c+': '+cnt(c)).join(' · ')}</div></div>
  <div class="card"><div class="noprint"><div class="fg2"><div><label>Buscar matrícula ou nome</label><input data-ac autocomplete="off" value="${esc(G.q)}" placeholder="4 números da matrícula ou nome" oninput="G.q=this.value;tabG()"></div><div><label>CPRP</label>${sel('gc',[['','Todas'],['1ª CPRP','1ª CPRP'],['2ª CPRP','2ª CPRP'],['3ª CPRP','3ª CPRP'],['PCSv','PCSv']],G.cprp,"G.cprp=this.value;tabG()")}</div></div>
  <div class="fg"><label>Situação</label><div class="chips">${crits.map(c=>`<span class="chip ${G.f==c?'on':''}" onclick="G.f='${c}';vGat4()">${esc(c)}</span>`).join('')}</div></div></div>${S.modo=='p3'?'<div style="margin-top:8px">'+botoes('baixarG()')+'</div>':''}
@@ -309,7 +309,7 @@ function tabG(){
  let h=`<table><tr><th>Nº</th><th>Policial</th><th>CPRP</th><th class="n">BOE</th><th class="n">Arma</th><th class="n">Arma M.A</th><th class="n">P.D</th><th class="n">Pontos</th><th>Situação</th></tr>`;
  let corte=false;
  for(const r of f.slice(0,400)){ if(!corte&&r.pos>134&&G.f=='Todos'&&!G.q){h+=`<tr class="corte"><td colspan="9">Linha de corte · 134 cotas</td></tr>`;corte=true}
-  h+=`<tr class="${S.modo=='p3'?'cl ':''}${r.m==S.mat?'eu':''}" ${S.modo=='p3'?`onclick="S.mat='${r.m}';aba('ext')"`:''}><td>${r.pos}</td><td>${esc(nomeP(r.m))}<div class="mut">${r.m}</div></td><td data-l="CPRP">${esc(pol(r.m).c).replace(" CPRP","")}</td><td class="n" data-l="BOE">${r.boe}</td><td class="n" data-l="Arma">${r.ar}</td><td class="n" data-l="Arma MA">${r.ama}</td><td class="n" data-l="P.D">${f0(r.pd)}</td><td class="n" data-l="Pontos">${f0(r.pt)}</td><td>${tagSt(r.st)}</td></tr>`}
+  h+=`<tr class="${(S.modo=='p3'||window.GEST)?'cl ':''}${r.m==S.mat?'eu':''}" ${(S.modo=='p3'||window.GEST)?`onclick="S.mat='${r.m}';aba('ext')"`:''}><td>${r.pos}</td><td>${esc(nomeP(r.m))}<div class="mut">${r.m}</div></td><td data-l="CPRP">${esc(pol(r.m).c).replace(" CPRP","")}</td><td class="n" data-l="BOE">${r.boe}</td><td class="n" data-l="Arma">${r.ar}</td><td class="n" data-l="Arma MA">${r.ama}</td><td class="n" data-l="P.D">${f0(r.pd)}</td><td class="n" data-l="Pontos">${f0(r.pt)}</td><td>${tagSt(r.st)}</td></tr>`}
  document.getElementById('tg').innerHTML=h+'</table>';
 }
 // CPRP com múltipla escolha: lista vazia = todas
@@ -327,7 +327,7 @@ function vRank(){
  const ord={ar:['ar','dk','pt'],dk:['dk','ar','pt'],pt:['pt','ar','dk']}[R.ind];
  A.sort((x,y)=>ord.reduce((r,k)=>r||y[k]-x[k],0)||pol(x.m).a-pol(y.m).a);
  const per=(misto(R)&&R.ind=='pt')?`<div class="crit">Este período junta critérios de dois Comandos. Os pontos de cada mês seguem a regra da época e não são diretamente comparáveis.</div>`:'';
- h+=`<div class="card"><div class="mut" style="margin-bottom:6px">Período: ${perTxt(R)}${R.cprp.length?' · '+esc(txtC(R)):''}</div>${per}<div class="tw"><table class="rk"><tr><th>Nº</th><th>Policial</th><th>CPRP</th><th class="n">Armas</th><th class="n">Drogas kg</th><th class="n">Pontos</th></tr>${A.slice(0,60).map((a,k)=>`<tr class="${a.m==S.mat?'eu':''}"><td>${k+1}</td><td>${esc(nomeP(a.m))}</td><td data-l="CPRP">${esc(pol(a.m).c).replace(" CPRP","")}</td><td class="n" data-l="Armas">${a.ar}</td><td class="n" data-l="Drogas kg">${f2(a.dk)}</td><td class="n" data-l="Pontos">${f0(a.pt)}</td></tr>`).join('')}</table></div>`;
+ h+=`<div class="card"><div class="mut" style="margin-bottom:6px">Período: ${perTxt(R)}${R.cprp.length?' · '+esc(txtC(R)):''}</div>${per}<div class="tw"><table class="rk"><tr><th>Nº</th><th>Policial</th><th>CPRP</th><th class="n">Armas</th><th class="n">Drogas kg</th><th class="n">Pontos</th></tr>${A.slice(0,60).map((a,k)=>`<tr class="${a.m==S.mat?'eu':''}${window.GEST?' cl':''}" ${window.GEST?`onclick="S.mat='${a.m}';aba('ext')"`:''}><td>${k+1}</td><td>${esc(nomeP(a.m))}</td><td data-l="CPRP">${esc(pol(a.m).c).replace(" CPRP","")}</td><td class="n" data-l="Armas">${a.ar}</td><td class="n" data-l="Drogas kg">${f2(a.dk)}</td><td class="n" data-l="Pontos">${f0(a.pt)}</td></tr>`).join('')}</table></div>`;
  const eu=A.findIndex(a=>a.m==S.mat);if(eu>=60)h+=`<div class="crit">Você: ${eu+1}º · ${A[eu].ar} armas · ${f0(A[eu].pt)} pontos</div>`;
  h+=`<div class="mut">Mostrando os 60 primeiros de ${A.length}. Armas = só industriais. Ordem: ${ord.map(k=>({ar:'armas',dk:'drogas',pt:'pontos'})[k]).join(', depois ')}, depois antiguidade.</div></div>`;
  document.getElementById('main').innerHTML=h;
@@ -774,9 +774,13 @@ function blocoUni(L,L0,nomeAnt){
 
 // v2.5: Portal inteiro com login (P3, 14/12 e 16/12/2026). A sessão vem da tela de entrada (window.SESS).
 let SESS=window.SESS;S.mat=SESS.m;
+window.GEST=!!(SESS.gs||SESS.p3);   // v2.7: gestor (oficiais + praças escolhidas pela P3) e P3
 const vExtBase=vExt;
 vExt=function(){
  if(S.modo==='p3'){vExtBase();return}   // Área da P3: extrato de qualquer policial (toque na lista)
+ if(window.GEST){if(!S.mat)S.mat=SESS.m;vExtBase();   // gestor: extrato de qualquer policial (campo de matrícula ou toque nas listas)
+  const c0=document.querySelector('#main .card');if(c0)c0.insertAdjacentHTML('beforebegin',`<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="min-width:0"><div class="mut" style="font-size:12px">Conectado como gestor</div><div style="font-weight:600">${esc((SESS.g||'')+' '+(SESS.n||''))} · ${esc(SESS.m)}</div></div><div style="display:flex;gap:8px">${S.mat!==SESS.m?`<button class="b" onclick="S.mat=SESS.m;render()">Meu extrato</button>`:''}<button class="b" onclick="sairPortal0()">Sair</button></div></div>`);
+  return}
  S.mat=SESS.m;vExtBase();
  const c=document.querySelector('#main .card');if(c&&c.querySelector('#mat'))c.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="min-width:0"><div class="mut" style="font-size:12px">Conectado como</div><div style="font-weight:600">${esc((SESS.g||'')+' '+(SESS.n||''))} · ${esc(SESS.m)}</div></div><button class="b" onclick="sairPortal0()">Sair</button></div>`;
 };
@@ -784,15 +788,25 @@ vExt=function(){
 window.portalModo=function(m){if(m==='p3'&&!SESS.p3)m='tropa';if(S.modo!==m)modo(m)};
 // Área da P3 · Acessos ao Portal: gerar código de primeiro acesso e ver os últimos acessos
 function vAcessos(){
- document.getElementById('main').innerHTML=`<div class="card"><div style="font-size:18px;font-weight:700">Gerar código de primeiro acesso</div><p class="mut">Para o policial que esqueceu a senha ou cujo CPF não confere com o Pecúlio. O código tem 6 números, vale por 3 dias e uma única vez. Passe só para o próprio policial.</p><div class="row"><div><label>Matrícula</label><input id="ac-m" type="tel" placeholder="Com ou sem o dígito" onkeydown="if(event.key==='Enter')acGerar()"></div><button class="b pri" onclick="acGerar()">Gerar código</button></div><div id="ac-r"></div></div><div class="card" id="ac-res"><div class="mut">Carregando o resumo dos acessos…</div></div>`;
+ document.getElementById('main').innerHTML=`<div class="card"><div style="font-size:18px;font-weight:700">Gerar código de primeiro acesso</div><p class="mut">Para o policial que esqueceu a senha ou cujo CPF não confere com o Pecúlio. O código tem 6 números, vale por 3 dias e uma única vez. Passe só para o próprio policial.</p><div class="row"><div><label>Matrícula</label><input id="ac-m" type="tel" placeholder="Com ou sem o dígito" onkeydown="if(event.key==='Enter')acGerar()"></div><button class="b pri" onclick="acGerar()">Gerar código</button></div><div id="ac-r"></div></div><div class="card" id="ac-gs"><div class="mut">Carregando os gestores…</div></div><div class="card" id="ac-res"><div class="mut">Carregando o resumo dos acessos…</div></div>`;
+ gsCarrega();
  RD2_CHAMA('p3Acessos',[SESS.t]).then(r=>{document.getElementById('ac-res').innerHTML=`<div style="font-size:18px;font-weight:700">Acessos ao Portal</div><div class="kpis" style="margin-top:8px"><div class="kpi"><small>Já criaram senha</small><b>${r.comSenha}</b></div><div class="kpi"><small>Efetivo ativo</small><b>${r.efetivo}</b></div></div><div class="mut" style="margin:10px 0 4px">Últimas tentativas de acesso</div>${r.ultimos.map(l=>`<div style="font-size:13px;border-top:1px solid var(--ln);padding:5px 0"><b>${esc(l[0])}</b> · ${esc(l[1])} · ${esc(l[2])} · ${esc(l[3])}</div>`).join('')||'<div class="mut">Nenhum acesso ainda.</div>'}`})
   .catch(e=>{document.getElementById('ac-res').innerHTML='<div class="crit">'+esc(e.message)+'</div>'});
 }
+// Gestores (v2.7): oficiais são automáticos; a P3 escolhe as praças com função de gestão
+function gsMostra(r){const el=document.getElementById('ac-gs');if(!el)return;
+ el.innerHTML=`<div style="font-size:18px;font-weight:700">Gestores</div><p class="mut">Gestores veem o Ranking geral e o extrato de qualquer policial. ${r.oficiais==1?'O <b>1 oficial</b> já é gestor':'Os <b>'+r.oficiais+' oficiais</b> já são gestores'} automaticamente; aqui a P3 inclui as praças com função de gestão.</p><div class="row"><div><label>Matrícula da praça</label><input id="gs-m" type="tel" placeholder="Com ou sem o dígito" onkeydown="if(event.key==='Enter')gsAdd()"></div><button class="b pri" onclick="gsAdd()">Incluir</button></div><div id="gs-msg"></div>`+
+  (r.gestores.length?r.gestores.map(g=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--ln);padding:8px 0"><div><b>${esc(g.nome)}</b><div class="mut" style="font-size:13px">${esc(g.m)}${g.c?' · '+esc(g.c):''}</div></div><button class="b" onclick="gsRem('${esc(g.m)}')">Retirar</button></div>`).join(''):'<div class="mut" style="margin-top:8px">Nenhuma praça incluída ainda.</div>')}
+function gsErro(e){const m=document.getElementById('gs-msg');if(m)m.innerHTML='<div class="crit" style="margin-top:8px">'+esc(e.message)+'</div>'}
+function gsCarrega(){RD2_CHAMA('p3Gestores',[SESS.t]).then(gsMostra).catch(e=>{const el=document.getElementById('ac-gs');if(el)el.innerHTML='<div class="crit">'+esc(e.message)+'</div>'})}
+window.gsAdd=function(){const v=(document.getElementById('gs-m')||{}).value||'';if(!/\d{6}/.test(v.replace(/\D/g,'')))return gsErro(new Error('Digite a matrícula.'));RD2_CHAMA('p3GestorAdd',[SESS.t,v]).then(gsMostra).catch(gsErro)};
+window.gsRem=function(m){RD2_CHAMA('p3GestorRem',[SESS.t,m]).then(gsMostra).catch(gsErro)};
 window.acGerar=function(){const v=document.getElementById('ac-m').value,out=document.getElementById('ac-r');
  if(!/\d{6}/.test(v.replace(/\D/g,''))){out.innerHTML='<div class="crit" style="margin-top:8px">Digite a matrícula.</div>';return}
  out.innerHTML='<div class="mut" style="margin-top:8px">Gerando…</div>';
  RD2_CHAMA('p3GerarCodigo',[SESS.t,v]).then(r=>{out.innerHTML=`<div class="card" style="border-left:4px solid var(--gold);margin-top:10px"><div class="mut">${esc(r.g+' '+r.n)} · ${esc(r.m)}</div><div style="font:700 36px Barlow,system-ui,sans-serif;letter-spacing:.18em;margin:4px 0">${r.cod}</div><div class="mut">Vale por 3 dias, uma única vez. No Portal: <b>Primeiro acesso</b> → digitar este código no lugar do CPF e criar a senha.</div></div>`})
   .catch(e=>{out.innerHTML='<div class="crit" style="margin-top:8px">'+esc(e.message)+'</div>'})};
+if(window.GEST)render();   // abas do gestor (Ranking geral) depois de saber o perfil
 try{if(parent.MODO_PEND==='p3'&&SESS.p3)modo('p3')}catch(e){}
 // volta para a mesma aba depois da atualização automática e avisa por 3 segundos
 try{const x=JSON.parse(sessionStorage.getItem('rd2_aba')||'null');sessionStorage.removeItem('rd2_aba');
@@ -801,7 +815,7 @@ try{const x=JSON.parse(sessionStorage.getItem('rd2_aba')||'null');sessionStorage
   d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:99;border-radius:22px;padding:9px 16px;background:var(--gold);color:#1a1a1a;font:600 14px Barlow,system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35)';
   document.body.appendChild(d);setTimeout(()=>d.remove(),3000)}}catch(e){}
 </script>
-<script src="../config.js?v=202612162140"></script>
+<script src="../config.js?v=202612162230"></script>
 <script>window.RD2_API=window.RD2_API||'https://script.google.com/macros/s/AKfycbxPuHflFeCrYhfhALzwfR_w4l9WE39ZEZG_OeYf4u2fjPrwsW3hKD36cgTFk_BU3hwN/exec'</script>
 <script>
 if(window.top!==window)document.body.classList.add('emb');
@@ -840,6 +854,7 @@ if(window.top!==window)document.body.classList.add('emb');
    $('dados').textContent=JSON.stringify(o.dados);$('dprot').textContent=JSON.stringify(o.prot);
    $('dsace').textContent=JSON.stringify(o.sace||[]);$('ddpo').textContent=JSON.stringify(o.dpo||{});
    const a=$('ateTxt');if(a)a.textContent=o.ate||'';
+   window.ATE_ISO=/^\d\d\/\d\d\/\d{4}$/.test(o.ate||'')?o.ate.slice(6)+'-'+o.ate.slice(3,5)+'-'+o.ate.slice(0,2):'';
    main().innerHTML='';
    const sc=document.createElement('script');sc.textContent=$('codigo').textContent;document.body.appendChild(sc);
    try{parent.portalPronto&&parent.portalPronto()}catch(e){}
