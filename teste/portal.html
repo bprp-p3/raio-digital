@@ -418,7 +418,7 @@ const TAB_PONTOS=[
  ['Drogas',[['Cocaína (pino = 1 g)','4 por grama'],['Maconha (papelote/dólar = 3 g)','2 por grama'],['Crack (pedra = 0,25 g)','2 por grama'],['Outras drogas','2 por unidade']]],
  ['Outros materiais',[['Munição','16 por unidade'],['Explosivo','80 por unidade'],['Alerta celular','80'],['Dinheiro','8 a cada R$ 1,00']]],
  ['Veículos',[['Recuperado','200'],['Apreendido','80'],['Encontrado','80']]]];
-function vRegras(){
+function vRegrasBase(){
  const li=a=>'<ol style="margin:6px 0 0 18px;padding:0">'+a.map(x=>`<li style="margin:4px 0">${x}</li>`).join('')+'</ol>';
  let h=`<div class="card"><div style="font-size:16px;font-weight:600">Regras da GAT4 e pontuação</div><div class="mut">Critérios do Comando atual, em vigor desde maio/2026. Texto baseado no informativo oficial "Critérios e Habilitação - GAT4".</div></div>
  <div class="card"><b>1. Quem pode concorrer (habilitação)</b><div class="mut" style="margin-top:4px">Concorre quem cumprir pelo menos um destes requisitos. Quem não cumprir nenhum fica "Fora da concorrência", independentemente da antiguidade.</div>
@@ -431,7 +431,7 @@ function vRegras(){
  <div style="margin-top:6px"><span class="tag t-ok">Habilitado por …</span> do 1º ao <b>134º</b> lugar. A situação mostra o critério de maior prioridade que o policial cumpriu.</div>
  <div style="margin-top:6px"><span class="tag t-no">Fora das cotas</span> cumpriu os requisitos, mas ficou do 135º lugar em diante. São <b>134 cotas</b>, sem exceção.</div>
  <div style="margin-top:6px"><span class="tag t-no">Fora da concorrência</span> não cumpriu nenhum requisito.</div>
- <div class="mut" style="margin-top:8px">A lista parcial pode ser acompanhada durante o mês. No dia 1 do mês seguinte a P3 fecha a lista oficial, que vai para pagamento.</div></div>
+ <div class="mut" style="margin-top:8px">A lista parcial pode ser acompanhada durante o mês. No primeiro dia útil do mês seguinte a P3 fecha a lista oficial, que vai para pagamento.</div></div>
  <div class="card"><b>4. Como os pontos são calculados</b>
  ${li(['Cada item da ocorrência vale os pontos da tabela abaixo. A soma é a pontuação da ocorrência.','<b>Corte de 50%:</b> ocorrência sem imputado (apenas encaminhamento de material à delegacia) vale a metade. Há imputado quando houver APFD, AAAI, TCO, BOC, Inquérito por Portaria ou VPI, mandado de prisão cumprido ou recapturado.','<b>Divisão pela equipe:</b> a pontuação da ocorrência é dividida igualmente entre todos os policiais que participaram.','<b>Operação conjunta:</b> não há corte na pontuação. Ela é dividida entre todos os policiais participantes, inclusive os do apoio.','<b>Arma artesanal:</b> vale <b>800 pontos</b>, qualquer que seja o tipo (espingarda, pistola, revólver…). Os pontos do tipo da arma valem só para arma industrial.'])}
  <div class="crit" style="margin-top:8px"><b>Exemplo:</b> 1 pistola + 1 APFD = 16.000 + 100 = 16.100 pontos. Com 4 policiais, cada um recebe <b>4.025 pontos</b>.</div></div>
@@ -756,6 +756,35 @@ function baixarDpo(){csv('relatorio_dpo_'+DP.d+'.csv','Relatório DPO · serviç
 
 render();
 
+// Regras e pontuações: sub-abas (P3, 17/12/2026). O texto do GPPV é um resumo da Lei 16.170/2017 e das planilhas da GACE (02_Requisitos/Controle_Documental_GPPV.md).
+let RSUB='gat4';
+function vRegras(){
+ vRegrasBase();
+ const m=document.getElementById('main'),h=m.innerHTML,k=h.indexOf('<div class="card"><b>5. Tabela de pontos</b>');
+ const sub=`<div class="card" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">${[['gat4','Critérios da GAT4'],['pontos','Tabela de pontos'],['gppv','GPPV']].map(([c,t])=>`<button class="b${RSUB===c?' pri':''}" style="padding:8px 4px;font-size:14px;line-height:1.15" onclick="RSUB='${c}';vRegras();scrollTo(0,0)">${t}</button>`).join('')}</div>`;
+ const corpo=RSUB==='pontos'?(k>=0?h.slice(k).replace('<b>5. Tabela de pontos</b>','<b>Tabela de pontos da GAT4</b>'):h):RSUB==='gppv'?gppvTropa():(k>=0?h.slice(0,k):h);
+ m.innerHTML=sub+corpo;
+}
+function gppvTropa(){
+ const li=a=>'<ul style="margin:6px 0 0 18px;padding:0">'+a.map(x=>`<li style="margin:4px 0">${x}</li>`).join('')+'</ul>';
+ const tb=rows=>`<div style="margin-top:6px">${rows.map(([a,b])=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:7px 6px 7px 2px;border-top:1px solid var(--ln)"><span style="min-width:0;flex:1">${a}</span><b style="white-space:nowrap">${b}</b></div>`).join('')}</div>`;
+ return `<div class="card"><div style="font-size:16px;font-weight:600">GPPV – Gratificação Pacto pela Vida</div><div class="mut" style="margin-top:4px">É um valor pago pelo Estado ao policial por <b>armas apreendidas, mandados de prisão cumpridos e apreensões de crack e cocaína</b>. É <b>separado da GAT4</b>: uma ocorrência pode contar nas duas. Base: Lei estadual nº 16.170/2017 e regras da GACE/SDS.</div></div>
+ <div class="card"><b>1. Armas</b><div class="mut" style="margin-top:4px">Vale cada arma de fogo (ou explosivo) apreendida em ocorrência com <b>prisão em flagrante ou apreensão de adolescente</b> (APFD ou AAAI).</div>
+ ${tb([['Revólver, pistola 6.35, espingarda, carabina','R$ 700'],['Pistola, revólver .357, revólver .38 (super), rifle','R$ 1.000'],['Fuzil, submetralhadora, metralhadora, carabina .22 e .30, explosivos','R$ 2.000']])}
+ ${li(['<b>+30%</b> quando a abordagem foi em <b>moto, táxi ou ônibus</b> (para itens abaixo de R$ 2.000).','O valor é <b>dividido igualmente</b> entre os policiais da ocorrência.','A mesma arma (pelo NIAF) não é paga duas vezes.'])}
+ <div class="crit" style="margin-top:8px"><b>Exemplo:</b> 1 pistola apreendida com APFD, 4 policiais: R$ 1.000 ÷ 4 = <b>R$ 250 para cada um</b>.</div></div>
+ <div class="card"><b>2. Malhas da Lei (mandados)</b><div class="mut" style="margin-top:4px">Vale cada <b>mandado de prisão</b> (ou de busca e apreensão de adolescente) cumprido. Cada mandado dá pontos, e <b>cada ponto vale R$ 20</b>.</div>
+ ${tb([['Alvo prioritário (SCC)','20 pontos'],['Homicídio e outros crimes contra a vida (CVLI)','16 pontos'],['Crime hediondo','16 pontos'],['Tráfico de drogas','8 pontos'],['Roubo e crimes contra o patrimônio com violência (CVP)','8 pontos'],['Demais crimes','4 pontos']])}
+ ${li(['Os pontos são divididos entre <b>até 4 policiais</b> por mandado.','<b>Não contam:</b> mandado entregue a quem já estava preso, pensão alimentícia, depositário infiel, renovação de temporária e conversão de temporária em preventiva.'])}
+ <div class="crit" style="margin-top:8px"><b>Exemplo:</b> mandado por tráfico, 2 policiais: 8 pontos × R$ 20 = R$ 160 ÷ 2 = <b>R$ 80 para cada um</b>.</div></div>
+ <div class="card"><b>3. Repressão ao Crack (crack e cocaína)</b><div class="mut" style="margin-top:4px">Conta o peso apreendido, convertido: <b>crack + 3 × (cocaína + pasta base)</b>. Cada pedra de crack conta como 0,25 g.</div>
+ ${li(['Só entram ocorrências a partir de <b>12 g convertidos</b>.','O peso é <b>dividido</b> entre os policiais da ocorrência.','Com <b>prisão em flagrante ou apreensão de adolescente</b>, a apreensão pesa mais no ranking.','No fim do mês, há um <b>ranking estadual</b> dos policiais:'])}
+ ${tb([['1º ao 50º lugar (mínimo de 120 g no mês)','R$ 1.000'],['51º ao 100º lugar (mínimo de 80 g)','R$ 500'],['101º ao 150º lugar (mínimo de 40 g)','R$ 250']])}
+ <div class="mut" style="margin-top:6px">Esse prêmio é individual, não é dividido.</div></div>
+ <div class="card"><b>4. Sem documento, não recebe</b><div class="mut" style="margin-top:4px">A P3 envia tudo à GACE até o <b>dia 10 do mês seguinte</b>. O que chegar depois do prazo é perdido. Por isso a P3 pode pedir documentos à equipe:</div>
+ ${li(['<b>Armas:</b> BO da Polícia Civil (com o NIAF da arma), auto de prisão em flagrante e auto de apresentação e apreensão.','<b>Mandados:</b> mandado de prisão e documento de recolhimento ao sistema prisional.','<b>Crack:</b> auto de apresentação e apreensão, laudo provisório e BO da Polícia Civil.'])}
+ <div class="mut" style="margin-top:8px">O pagamento depende das metas do Pacto pela Vida e sai na folha depois de aprovado pela SDS. Valores e regras podem mudar por decreto. Dúvidas: procure a P3.</div></div>`;
+}
 // Protocolos da tropa (P3, 16/12/2026)
 // (correção da P3 no mesmo dia: "apreendidos" são os sem queixa de roubo, apreendidos por serem do imputado: não contam; fica só "recuperados")
 const KPT=KP.filter(x=>x[0]!=='vapr');
@@ -763,7 +792,7 @@ const KPT=KP.filter(x=>x[0]!=='vapr');
 function blocoUni(L,L0,nomeAnt){
  const U=[['1ª CPRP',o=>o.sv==='A'||o.sv==='B',[['Alpha',o=>o.sv==='A'],['Bravo',o=>o.sv==='B']]],
   ['2ª CPRP',o=>o.sv==='C'||o.sv==='D',[['Charlie',o=>o.sv==='C'],['Delta',o=>o.sv==='D']]],
-  ['Serviço extra',o=>o.sv==='EXR'||o.sv==='EXT',[],'PJES e diárias']];
+  ['Serviço extra',o=>o.sv==='EXR',[],'PJES e diárias (extra remunerado)']];
  const val=(v,v0,d,rot)=>`<div style="flex:1;min-width:0;background:var(--bg);border-radius:10px;padding:8px 10px"><div style="font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mu)">${rot}</div><div style="font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15">${d?num(v,d):f0(v)}</div><div style="font-size:12px;color:var(--mu)">${esc(nomeAnt)}: ${d?num(v0,d):f0(v0)}</div></div>`;
  const lin=(n,v,v0)=>`<div style="display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:baseline;padding:7px 2px;border-top:1px solid var(--ln)"><div style="font-weight:600">${esc(n)}</div><div style="text-align:right;font-variant-numeric:tabular-nums"><b>${f0(v.ind)}</b> <span style="font-size:12px;color:var(--mu)">(${f0(v0.ind)})</span></div><div style="text-align:right;font-variant-numeric:tabular-nums"><b>${num(v.dkg,3)}</b> <span style="font-size:12px;color:var(--mu)">(${num(v0.dkg,3)})</span></div></div>`;
  return `<div style="margin:20px 2px 8px;font-size:17px;font-weight:700">Por companhia e serviço extra</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:10px">`+
@@ -833,7 +862,7 @@ try{const x=JSON.parse(sessionStorage.getItem('rd2_aba')||'null');sessionStorage
   d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:99;border-radius:22px;padding:9px 16px;background:var(--gold);color:#1a1a1a;font:600 14px Barlow,system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35)';
   document.body.appendChild(d);setTimeout(()=>d.remove(),3000)}}catch(e){}
 </script>
-<script src="../config.js?v=202612170905"></script>
+<script src="../config.js?v=202612170925"></script>
 <script>window.RD2_API=window.RD2_API||'https://script.google.com/macros/s/AKfycbxPuHflFeCrYhfhALzwfR_w4l9WE39ZEZG_OeYf4u2fjPrwsW3hKD36cgTFk_BU3hwN/exec'</script>
 <script>
 if(window.top!==window)document.body.classList.add('emb');
