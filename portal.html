@@ -226,9 +226,9 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
 function modo(m){S.modo=m;S.aba=m=='tropa'?'gat4':'medida';document.getElementById('mTropa').classList.toggle('on',m=='tropa');document.getElementById('mP3').classList.toggle('on',m=='p3');document.getElementById('modoTxt').textContent=m=='p3'?'Área da P3':'Portal da Tropa';render();window.scrollTo(0,0)}
 function aba(a){S.aba=a;render();const n=document.getElementById('nav');if(n.getBoundingClientRect().top<=0)window.scrollTo(0,n.offsetTop)}
 function render(){
- const abas=S.modo=='tropa'?[['gat4','GAT4'],['ptropa','Protocolos'],...(window.GEST?[['rank','Ranking geral']]:[]),['ext','Meu extrato'],['regras','Regras e pontuações']]:[['proto','Painel de Protocolos'],['medida','Ranking sob medida'],['dpo','Relatório DPO'],['sace','Ocorrências para a SACE'],['ocorr','Ocorrências e apreensões'],['comp','Comparativo anual'],['gat4','GAT4 (P3)'],['acessos','Acessos ao Portal']];
+ const abas=S.modo=='tropa'?[['gat4','GAT4'],['ptropa','Protocolos'],...(window.GEST?[['rank','Ranking geral']]:[]),['ext','Meu extrato'],['regras','Regras e pontuações']]:[['proto','Painel de Protocolos'],['medida','Ranking sob medida'],['dpo','Relatório DPO'],['sace','Ocorrências para a SACE'],['ocorr','Ocorrências e apreensões'],['comp','Comparativo anual'],['gat4','GAT4 (P3)'],['confp','Conferência do piloto'],['acessos','Acessos ao Portal']];
  document.getElementById('nav').innerHTML=abas.map(([k,t])=>`<button class="${S.aba==k?'on':''}" onclick="aba('${k}')">${t}</button>`).join('');
- ({minha:vMinha,gat4:vGat4,ptropa:vProtoT,rank:vRank,ext:vExt,medida:vMedida,comp:vComp,regras:vRegras,ocorr:vOcorr,sace:vSace,dpo:vDpo,proto:vProto,acessos:vAcessos})[S.aba]();
+ ({minha:vMinha,gat4:vGat4,ptropa:vProtoT,rank:vRank,ext:vExt,medida:vMedida,comp:vComp,regras:vRegras,ocorr:vOcorr,sace:vSace,dpo:vDpo,proto:vProto,acessos:vAcessos,confp:vConfP})[S.aba]();
 }
 function periodo(ini,fim){if(ini>fim)[ini,fim]=[fim,ini];return OC.filter(o=>o.d>=ini&&o.d<=fim)}
 function ultDia(m){const[y,mm]=m.split('-').map(Number);return m+'-'+String(new Date(y,mm,0).getDate()).padStart(2,'0')}
@@ -787,6 +787,24 @@ vExt=function(){
 // botões do topo da página (casca)
 window.portalModo=function(m){if(m==='p3'&&!SESS.p3)m='tropa';if(S.modo!==m)modo(m)};
 // Área da P3 · Acessos ao Portal: gerar código de primeiro acesso e ver os últimos acessos
+// Área da P3 · Conferência do piloto (v2.8): Raio Digital 2.0 x Forms (oficial) x Mapa de Cadastramento, por dia e por serviço
+function vConfP(){
+ const L=window.CONF||[],nm=m=>{const p=CAD[m];return p?esc((p.g?p.g+' ':'')+p.n):esc(m)};
+ const selo=t=>`<span style="flex:none;white-space:nowrap;display:inline-block;padding:2px 8px;border-radius:4px;font:700 11px Barlow,system-ui,sans-serif;letter-spacing:.05em;${t==='OK'?'background:#1f7a3a;color:#fff':'background:var(--gold);color:#1a1a1a'}">${t}</span>`;
+ const mk=v=>v===null?'<span class="mut">—</span>':(v?'✓':'<b style="color:var(--ac)">✗</b>');
+ let h=`<div class="card"><div style="font-size:20px;font-weight:700">Conferência do piloto</div><p class="mut" style="margin:6px 0 0">Cada serviço registrado no Raio Digital 2.0 comparado com o Forms (oficial)${L.some(d=>d.mapa)?' e com o Mapa de Cadastramento':''}. <b>OK</b> = tudo igual; <b>CONFERIR</b> = há diferença ou o serviço não foi achado no Forms. Atualiza junto com o Portal (dias úteis, 10h e 14h).</p></div>`;
+ if(!L.length)return document.getElementById('main').innerHTML=h+`<div class="card mut">Nenhum serviço do Raio Digital 2.0 registrado ainda.</div>`;
+ h+=L.map(d=>{const ok=d.servicos.filter(s=>s.sit==='OK').length;
+  return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap"><div style="font-size:18px;font-weight:700">${d.dia.slice(8)}/${d.dia.slice(5,7)}/${d.dia.slice(0,4)}</div><div class="mut" style="font-size:13px">${d.servicos.length} serviço(s) no app · ${ok} OK · Forms do dia: ${d.forms_no_dia}${d.mapa?'':' · sem Mapa'}</div></div>`+
+  d.servicos.map(s=>`<details style="border-top:1px solid var(--ln);padding:10px 0"><summary style="cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:center;list-style:none"><div style="min-width:0"><b>${esc(s.cod)}</b> · ${esc(s.equipe)}<div class="mut" style="font-size:12px">${s.equipe_forms?'Forms: '+esc(s.equipe_forms):'<b style="color:var(--ac)">Não encontrado no Forms</b>'}${s.dif_ab?' · abordagens ≠ '+s.dif_ab:''}${s.dif_oc?' · ocorrências ≠ '+s.dif_oc:''}${s.so_app.length||s.so_forms.length?' · efetivo diferente':''}</div></div>${selo(s.sit)}</summary>
+   <div style="margin-top:10px;font-size:14px">
+    <div style="font-weight:700;margin:6px 0">Efetivo</div><table style="width:100%"><tr><th style="text-align:left">Policial</th><th>App</th><th>Forms</th><th>Mapa</th></tr>${s.efetivo.map(e=>`<tr${e.app&&e.forms&&e.mapa!==false?'':' style="background:rgba(232,177,14,.12)"'}><td>${nm(e.m)} <span class="mut" style="font-size:12px">${esc(e.m)}</span></td><td style="text-align:center">${mk(e.app)}</td><td style="text-align:center">${mk(e.forms)}</td><td style="text-align:center">${mk(e.mapa)}</td></tr>`).join('')}</table>
+    ${s.prefixos_mapa?`<div class="mut" style="font-size:12px;margin-top:4px">Viaturas no app: ${esc(s.viaturas||'—')} · prefixos no Mapa: ${esc(s.prefixos_mapa.join(' / ')||'—')}</div>`:''}
+    <div style="font-weight:700;margin:12px 0 6px">Abordagens</div>${s.abord.length?`<table style="width:100%"><tr><th style="text-align:left">Item</th><th>App</th><th>Forms</th></tr>${s.abord.map(x=>`<tr${x.app===x.forms?'':' style="background:rgba(232,177,14,.12)"'}><td>${esc(x.item)}</td><td style="text-align:center">${x.app}</td><td style="text-align:center">${x.forms}</td></tr>`).join('')}</table>`:'<div class="mut">Sem abordagens nos dois.</div>'}
+    <div style="font-weight:700;margin:12px 0 6px">Ocorrências</div>${s.ocs.length?s.ocs.map(o=>`<div style="border:1px solid var(--ln);border-radius:10px;padding:8px 10px;margin-bottom:6px"><div style="display:flex;justify-content:space-between;gap:8px"><div><b>MIKE ${esc(o.mike||'—')}</b> · BOE ${esc(o.boe||'—')}</div>${selo(o.sit==='OK'?'OK':o.sit)}</div><div class="mut" style="font-size:12px;margin-top:2px">${esc(o.nat_app||o.nat_forms||'')}</div>${o.dif.length?`<div style="font-size:13px;margin-top:4px">Diferente: ${o.dif.map(r=>`${esc(r)} (app ${o.app[r]??0} · forms ${o.forms[r]??0})`).join('; ')}</div>`:''}</div>`).join(''):'<div class="mut">Sem ocorrências nos dois.</div>'}
+   </div></details>`).join('')+`</div>`}).join('');
+ document.getElementById('main').innerHTML=h;
+}
 function vAcessos(){
  document.getElementById('main').innerHTML=`<div class="card"><div style="font-size:18px;font-weight:700">Gerar código de primeiro acesso</div><p class="mut">Para o policial que esqueceu a senha ou cujo CPF não confere com o Pecúlio. O código tem 6 números, vale por 3 dias e uma única vez. Passe só para o próprio policial.</p><div class="row"><div><label>Matrícula</label><input id="ac-m" data-ac autocomplete="off" placeholder="Nome ou 4 números da matrícula" onkeydown="if(event.key==='Enter')acGerar()"></div><button class="b pri" onclick="acGerar()">Gerar código</button></div><div id="ac-r"></div></div><div class="card" id="ac-gs"><div class="mut">Carregando os gestores…</div></div><div class="card" id="ac-res"><div class="mut">Carregando o resumo dos acessos…</div></div>`;
  gsCarrega();
@@ -815,7 +833,7 @@ try{const x=JSON.parse(sessionStorage.getItem('rd2_aba')||'null');sessionStorage
   d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:99;border-radius:22px;padding:9px 16px;background:var(--gold);color:#1a1a1a;font:600 14px Barlow,system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35)';
   document.body.appendChild(d);setTimeout(()=>d.remove(),3000)}}catch(e){}
 </script>
-<script src="config.js?v=202612162220"></script>
+<script src="config.js?v=202612170905"></script>
 <script>window.RD2_API=window.RD2_API||'https://script.google.com/macros/s/AKfycbxPuHflFeCrYhfhALzwfR_w4l9WE39ZEZG_OeYf4u2fjPrwsW3hKD36cgTFk_BU3hwN/exec'</script>
 <script>
 if(window.top!==window)document.body.classList.add('emb');
@@ -856,6 +874,7 @@ if(window.top!==window)document.body.classList.add('emb');
    $('dados').textContent=JSON.stringify(o.dados);$('dprot').textContent=JSON.stringify(o.prot);
    $('dsace').textContent=JSON.stringify(o.sace||[]);$('ddpo').textContent=JSON.stringify(o.dpo||{});
    const a=$('ateTxt');if(a)a.textContent=o.ate||'';
+   window.CONF=o.conf||[];   // conferência do piloto (só vem no pacote da P3)
    window.ATE_ISO=/^\d\d\/\d\d\/\d{4}$/.test(o.ate||'')?o.ate.slice(6)+'-'+o.ate.slice(3,5)+'-'+o.ate.slice(0,2):'';
    main().innerHTML='';
    const sc=document.createElement('script');sc.textContent=$('codigo').textContent;document.body.appendChild(sc);
