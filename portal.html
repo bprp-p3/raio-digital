@@ -807,7 +807,7 @@ function blocoUni(L,L0,nomeAnt){
 var SOMA={ind:0,dkg:0};
 function fecha(L){const t=indP(L),ok=SOMA.ind===t.ind&&Math.abs(SOMA.dkg-t.dkg)<0.001,
  h=`<div style="margin:10px 2px 0;font-size:13px;${ok?'color:var(--mu)':'color:var(--ac);font-weight:700'}">${ok?'✓':'⚠'} 1ª CPRP + 2ª CPRP + serviço extra = <b>${f0(SOMA.ind)} armas</b> e <b>${num(SOMA.dkg,3)} kg</b> · total do batalhão: ${f0(t.ind)} armas e ${num(t.dkg,3)} kg${ok?'':' — a soma não fecha, avise a P3'}</div>`;
- window.FECHA_OK=ok;SOMA={ind:0,dkg:0};return h}
+ window.FECHA_OK=ok;SOMA={ind:0,dkg:0};return ok?'':h}
 
 // v2.5: Portal inteiro com login (P3, 14/12 e 16/12/2026). A sessão vem da tela de entrada (window.SESS).
 let SESS=window.SESS;S.mat=SESS.m;
@@ -870,7 +870,7 @@ try{const x=JSON.parse(sessionStorage.getItem('rd2_aba')||'null');sessionStorage
   d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:99;border-radius:22px;padding:9px 16px;background:var(--gold);color:#1a1a1a;font:600 14px Barlow,system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35)';
   document.body.appendChild(d);setTimeout(()=>d.remove(),3000)}}catch(e){}
 </script>
-<script src="config.js?v=202612170935"></script>
+<script src="config.js?v=202612170940"></script>
 <script>window.RD2_API=window.RD2_API||'https://script.google.com/macros/s/AKfycbxPuHflFeCrYhfhALzwfR_w4l9WE39ZEZG_OeYf4u2fjPrwsW3hKD36cgTFk_BU3hwN/exec'</script>
 <script>
 if(window.top!==window)document.body.classList.add('emb');
