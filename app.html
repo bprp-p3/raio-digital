@@ -123,7 +123,7 @@ body.emb>header{display:none}@media (max-width:820px){:root,:root[data-theme]{co
  window.acNorm=v=>{v=String(v||'').trim();const d=dig(v);return /^\d{7}$/.test(d)&&d.length===v.replace(/[\s.\-]/g,'').length?d.slice(0,6)+'-'+d.slice(6):v};
 })();
 </script>
-<script src="config.js?v=202612171000"></script><script>window.RD2_API=window.RD2_API||'https://script.google.com/macros/s/AKfycbxPuHflFeCrYhfhALzwfR_w4l9WE39ZEZG_OeYf4u2fjPrwsW3hKD36cgTFk_BU3hwN/exec'</script>
+<script src="config.js?v=202612171010"></script><script>window.RD2_API=window.RD2_API||'https://script.google.com/macros/s/AKfycbxPuHflFeCrYhfhALzwfR_w4l9WE39ZEZG_OeYf4u2fjPrwsW3hKD36cgTFk_BU3hwN/exec'</script>
 <script>// Lista com busca ao digitar (P3, 15/12/2026). Uso: <input data-lb="nome"> + window.LB_FONTE(nome) e window.LB_ESCOLHA(input, valor)
 (function(){
  const box=document.createElement('div');box.className='acbox';box.hidden=true;box.setAttribute('role','listbox');
@@ -188,7 +188,7 @@ document.body.insertAdjacentHTML('beforeend',`<datalist id="pecu">${D.policiais.
 const matDe=v=>{v=String(v||'').trim();const m=v.match(/\d{5,6}-\d/);if(m)return m[0];const d=v.replace(/\D/g,'');return /^\d{6,7}$/.test(d)&&d.length===v.replace(/[\s.]/g,'').length?d.slice(0,-1)+'-'+d.slice(-1):v};
 const turno=v=>{if(!dtOk(v))return'';const h=+(v||'').slice(11,13);return isNaN(h)||!v?'':['1º turno (00h–06h)','2º turno (06h–12h)','3º turno (12h–18h)','4º turno (18h–00h)'][Math.floor(h/6)]};
 const tdel=(a,b)=>{if(!a||!b)return'';let m=(+b.slice(0,2)*60+ +b.slice(3))-(+a.slice(0,2)*60+ +a.slice(3));if(m<0)m+=1440;return `Tempo na delegacia: ${Math.floor(m/60)}h${String(m%60).padStart(2,'0')}`};
-const oficial=m=>{const p=pol(m);return p&&/TEN|CAP|MAJ|CEL/.test(p[1])};
+const oficial=m=>{const p=pol(m),g=String(p&&p[1]||'').toUpperCase();return !!p&&/(^|\s)(\d[ºª°]?\s*)?TEN\b|\bCAP\b|\bMAJ\b|^TC\b|\bCEL\b|\bASP/.test(g)&&!/SUB/.test(g)};   // mesma regra do servidor (ehOficial_)
 const semAbord=()=>S&&(/CUST[ÓO]DIA|ESCOLTA/.test(S.equipe)||S.operacoes.some(o=>/CUST[ÓO]DIA|ESCOLTA/.test(o)));
 const prefs=v=>(v||'').split(',').map(x=>x.trim()).filter(Boolean).length;
 let S=null, O=null, view='inicio', erro='';
