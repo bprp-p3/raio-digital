@@ -795,14 +795,19 @@ const KPT=KP.filter(x=>x[0]!=='vapr');
 function blocoUni(L,L0,nomeAnt){
  const U=[['1ª CPRP',o=>o.sv==='A'||o.sv==='B',[['Alpha',o=>o.sv==='A'],['Bravo',o=>o.sv==='B']]],
   ['2ª CPRP',o=>o.sv==='C'||o.sv==='D',[['Charlie',o=>o.sv==='C'],['Delta',o=>o.sv==='D']]],
-  ['Serviço extra',o=>o.sv==='EXR'||o.sv==='EXT',[],'PJES e diárias']];
+  ['Serviço extra',o=>!['A','B','C','D'].includes(o.sv),[['PJES (extra remunerado)',o=>o.sv==='EXR'],['Outros extras (diárias, administrativo…)',o=>o.sv==='EXT'],['Sem equipe identificada',o=>!['A','B','C','D','EXR','EXT'].includes(o.sv)]],'Remunerado ou não, e tudo que não é dos pelotões']];
  const val=(v,v0,d,rot)=>`<div style="flex:1;min-width:0;background:var(--bg);border-radius:10px;padding:8px 10px"><div style="font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mu)">${rot}</div><div style="font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15">${d?num(v,d):f0(v)}</div><div style="font-size:12px;color:var(--mu)">${esc(nomeAnt)}: ${d?num(v0,d):f0(v0)}</div></div>`;
  const lin=(n,v,v0)=>`<div style="display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:baseline;padding:7px 2px;border-top:1px solid var(--ln)"><div style="font-weight:600">${esc(n)}</div><div style="text-align:right;font-variant-numeric:tabular-nums"><b>${f0(v.ind)}</b> <span style="font-size:12px;color:var(--mu)">(${f0(v0.ind)})</span></div><div style="text-align:right;font-variant-numeric:tabular-nums"><b>${num(v.dkg,3)}</b> <span style="font-size:12px;color:var(--mu)">(${num(v0.dkg,3)})</span></div></div>`;
  return `<div style="margin:20px 2px 8px;font-size:17px;font-weight:700">Por companhia e serviço extra</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:10px">`+
-  U.map(([n,f,pel,sub])=>{const x=indP(L.filter(f)),x0=indP(L0.filter(f));
+  U.map(([n,f,pel,sub])=>{const x=indP(L.filter(f)),x0=indP(L0.filter(f));SOMA.ind+=x.ind;SOMA.dkg+=x.dkg;
    return `<div class="pc" style="gap:8px"><div><div style="font-size:17px;font-weight:700">${esc(n)}</div>${sub?`<div style="font-size:12px;color:var(--mu)">${esc(sub)}</div>`:''}</div><div style="display:flex;gap:8px">${val(x.ind,x0.ind,0,'Armas (industriais)')}${val(x.dkg,x0.dkg,3,'Drogas (kg)')}</div>`+
-   (pel.length?`<div style="margin-top:2px"><div style="display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:8px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mu);padding:0 2px 4px"><div>Pelotão</div><div style="text-align:right">Armas</div><div style="text-align:right">Drogas kg</div></div>${pel.map(([pn,pf])=>lin(pn,indP(L.filter(pf)),indP(L0.filter(pf)))).join('')}<div style="font-size:11px;color:var(--mu);margin-top:4px">Entre parênteses: ${esc(nomeAnt)}</div></div>`:'')+`</div>`}).join('')+`</div>`;
+   (pel=pel.filter(([pn,pf],i)=>n!=='Serviço extra'||indP(L.filter(pf)).ind||indP(L.filter(pf)).dkg||indP(L0.filter(pf)).ind||indP(L0.filter(pf)).dkg),pel.length?`<div style="margin-top:2px"><div style="display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:8px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mu);padding:0 2px 4px"><div>${n==='Serviço extra'?'Tipo':'Pelotão'}</div><div style="text-align:right">Armas</div><div style="text-align:right">Drogas kg</div></div>${pel.map(([pn,pf])=>lin(pn,indP(L.filter(pf)),indP(L0.filter(pf)))).join('')}<div style="font-size:11px;color:var(--mu);margin-top:4px">Entre parênteses: ${esc(nomeAnt)}</div></div>`:'')+`</div>`}).join('')+`</div>`+fecha(L);
 }
+// a conta tem de fechar: 1ª CPRP + 2ª CPRP + serviço extra = total do batalhão (se não fechar, aparece em vermelho para a P3 conferir)
+var SOMA={ind:0,dkg:0};
+function fecha(L){const t=indP(L),ok=SOMA.ind===t.ind&&Math.abs(SOMA.dkg-t.dkg)<0.001,
+ h=`<div style="margin:10px 2px 0;font-size:13px;${ok?'color:var(--mu)':'color:var(--ac);font-weight:700'}">${ok?'✓':'⚠'} 1ª CPRP + 2ª CPRP + serviço extra = <b>${f0(SOMA.ind)} armas</b> e <b>${num(SOMA.dkg,3)} kg</b> · total do batalhão: ${f0(t.ind)} armas e ${num(t.dkg,3)} kg${ok?'':' — a soma não fecha, avise a P3'}</div>`;
+ window.FECHA_OK=ok;SOMA={ind:0,dkg:0};return h}
 
 // v2.5: Portal inteiro com login (P3, 14/12 e 16/12/2026). A sessão vem da tela de entrada (window.SESS).
 let SESS=window.SESS;S.mat=SESS.m;
@@ -865,7 +870,7 @@ try{const x=JSON.parse(sessionStorage.getItem('rd2_aba')||'null');sessionStorage
   d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:99;border-radius:22px;padding:9px 16px;background:var(--gold);color:#1a1a1a;font:600 14px Barlow,system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35)';
   document.body.appendChild(d);setTimeout(()=>d.remove(),3000)}}catch(e){}
 </script>
-<script src="../config.js?v=202612170930"></script>
+<script src="../config.js?v=202612170935"></script>
 <script>window.RD2_API=window.RD2_API||'https://script.google.com/macros/s/AKfycbxPuHflFeCrYhfhALzwfR_w4l9WE39ZEZG_OeYf4u2fjPrwsW3hKD36cgTFk_BU3hwN/exec'</script>
 <script>
 if(window.top!==window)document.body.classList.add('emb');
