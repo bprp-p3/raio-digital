@@ -155,13 +155,13 @@ header.topo,.faixa,#nova{flex:none}
 <div class="faixa"></div>
 <button id="nova" onclick="location.reload()">Nova versão disponível · toque aqui para atualizar</button>
 <div id="area">
- <iframe id="fApp" title="Raio Digital 2.0 – registro do serviço" src="app.html?v=202612162135" allow="web-share; clipboard-write"></iframe>
+ <iframe id="fApp" title="Raio Digital 2.0 – registro do serviço" src="app.html?v=202612162140" allow="web-share; clipboard-write"></iframe>
  <iframe id="fPortal" title="Portal da Tropa" hidden></iframe>
  <div id="trava" class="trava" hidden><div class="card"><h2>Área da P3</h2><span class="emb">RESTRITA</span><p>Área restrita aos integrantes da P3 (Planejamento e Estatística).</p><p id="travaP3txt">Entre no <b>Portal da Tropa</b> com a sua matrícula e senha. Se você é da P3, a área abre em seguida.</p></div></div>
  <div id="travaApp" class="trava" hidden><div class="card"><h2>Raio Digital 2.0</h2><span class="emb">EM BREVE</span><p>Registro do serviço, das abordagens e das ocorrências direto pelo celular, com o release pronto para o WhatsApp.</p><p>Está em teste com equipes do Batalhão e será liberado para toda a tropa em seguida.</p></div></div>
 </div>
 <script>
-const VERSAO='202612162135';
+const VERSAO='202612162140';
 // chave do link (#k=...): guardada no celular e apagada da barra de endereço
 try{const h=location.hash;if(/piloto/.test(h))localStorage.setItem('rd2_piloto','1');if(/bloquear/.test(h))localStorage.removeItem('rd2_piloto');
  const m=h.match(/k=([A-Za-z0-9]+)/);if(m)localStorage.setItem('rd2_k',m[1]);
