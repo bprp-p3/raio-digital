@@ -753,6 +753,101 @@ function vDpo(){
  document.getElementById('main').innerHTML=h}
 function baixarDpo(){csv('relatorio_dpo_'+DP.d+'.csv','Relatório DPO · serviços de '+fd(DP.d)+' · DIRESP · BPRP',['Pergunta do formulário','Valor','Observação'],window._DP.map(f=>[f.l,f.v==null?'':fv(f.v),f.n]))}
 
+// PDF no celular (22/12/2026): no celular o "Imprimir / PDF" não funciona dentro do Portal (iframe / app instalado).
+// Lá, o botão gera um PDF de verdade, sem biblioteca externa, a partir do que a impressão mostraria,
+// e abre o compartilhamento do celular (Salvar em Arquivos, Drive, WhatsApp...). No computador continua a impressão normal.
+const PDFM = (() => {
+  const movel = () => matchMedia('(hover:none) and (pointer:coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const W = 595.28, H = 841.89, MG = 28;                       // A4 em pontos
+  const larg = (s, t) => { let w = 0; for (const c of s) w += /[il.,:;'!|]/.test(c) ? .25 : /[fjrtI ]/.test(c) ? .3 : /[mwMW]/.test(c) ? .85 : /[A-Z]/.test(c) ? .68 : /[0-9]/.test(c) ? .556 : .52; return w * t };
+  const limpa = s => (s || '').replace(/\s+/g, ' ').replace(/[≥]/g, '>=').replace(/[≤]/g, '<=').replace(/[⇆✓✔]/g, '').trim();
+  const enc = s => { let o = ''; for (const c of s) { let k = c.charCodeAt(0); const m = { '–': 150, '—': 151, '“': 147, '”': 148, '‘': 145, '’': 146, '•': 149, '…': 133, '€': 128 }; if (m[c]) k = m[c]; else if (k > 255) k = 63; o += k === 40 || k === 41 || k === 92 ? '\\' + c : k > 126 || k < 32 ? '\\' + k.toString(8).padStart(3, '0') : c } return o };
+  function oculto(el, cls) {
+    if (el.matches('.noprint,header,nav,.aviso,.faixa,.rodape,script,style,input,button,select,svg,canvas')) return true;
+    if (cls.includes('imk') && el.matches('.lstc,.fil')) return true;
+    if (cls.includes('iml') && el.matches('.cmpc')) return true;
+    if (el.matches('.cabimp') || (cls.includes('imk') && el.matches('.cabk'))) return false;
+    return getComputedStyle(el).display === 'none';
+  }
+  function blocos(el, cls, out) {                                  // percorre a tela como a impressão mostraria
+    for (const c of el.children) {
+      if (oculto(c, cls)) continue;
+      if (c.matches('.cabimp')) { const b = c.querySelector('b'), m = c.querySelector('.mut'); out.push({ t: 'cab', a: limpa(b && b.textContent), b: limpa(m && m.textContent) }); continue }
+      if (c.tagName === 'TABLE') { const L = []; for (const tr of c.rows) { if (oculto(tr, cls)) continue; const cs = [...tr.cells].filter(td => !oculto(td, cls)); if (cs.length) L.push({ h: cs.some(x => x.tagName === 'TH'), c: cs.map(x => ({ s: limpa(x.innerText), n: x.matches('.n,.num') || /^[\d.,%\s-]+$/.test(limpa(x.innerText)), sp: x.colSpan || 1 })) }) } if (L.length) out.push({ t: 'tab', L }); continue }
+      if (c.matches('.pbar')) continue;   // gráfico de barras: os números já estão na tabela
+      if (c.matches('.kpi,.pk')) { const s = [...(c.matches('.pk') ? c.firstElementChild || c : c).children].map(x => limpa(x.innerText)).filter(Boolean).join(': ').replace(/^([^:]+): ([^:]+): /, '$1: $2 · '); if (s) out.push({ t: 'txt', s, b: 1 }); continue }
+      const temBloco = c.querySelector('table,.cabimp,div,p,h1,h2,h3,li');
+      if (!temBloco) { const s = limpa(c.innerText); if (s) out.push({ t: 'txt', s, b: /^(B|H\d|STRONG)$/.test(c.tagName) || c.matches('.kpi') }); continue }
+      blocos(c, cls, out);
+    }
+    return out;
+  }
+  function gerar(B) {
+    const pags = []; let ops = [], y = H - MG;
+    const nova = () => { if (ops.length) pags.push(ops.join('\n')); ops = []; y = H - MG };
+    const txt = (x, yy, s, t, f) => ops.push(`BT /${f ? 'F2' : 'F1'} ${t} Tf ${x.toFixed(1)} ${yy.toFixed(1)} Td (${enc(s)}) Tj ET`);
+    const ret = (x, yy, w, h, g) => ops.push(`${g} g ${x.toFixed(1)} ${yy.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)} re f 0 g`);
+    const corta = (s, w, t) => { if (larg(s, t) <= w) return s; while (s.length > 1 && larg(s + '…', t) > w) s = s.slice(0, -1); return s + '…' };
+    const quebra = (s, w, t) => { const L = []; let l = ''; for (const p of s.split(' ')) { const n = l ? l + ' ' + p : p; if (larg(n, t) > w && l) { L.push(l); l = p } else l = n } if (l) L.push(l); return L };
+    const espaco = h => { if (y - h < MG + 14) nova() };
+    for (const b of B) {
+      if (b.t === 'cab') { espaco(40); txt(MG, y - 12, b.a, 11, 1); txt(MG, y - 24, b.b, 8, 0); ops.push(`0.71 0.07 0.11 rg ${MG} ${(y - 30).toFixed(1)} ${W - 2 * MG} 1.6 re f 0 g`); y -= 40; continue }
+      if (b.t === 'txt') { const t = b.b ? 9 : 8; const L = quebra(b.s, W - 2 * MG, t); for (const l of L) { espaco(12); txt(MG, y - 9, l, t, b.b); y -= t + 3 } y -= 3; continue }
+      const nc = Math.max(...b.L.map(r => r.c.reduce((a, c) => a + c.sp, 0))), t = nc > 9 ? 7 : 8;
+      const mx = Array(nc).fill(12);
+      for (const r of b.L) { let i = 0; for (const c of r.c) { if (c.sp === 1) mx[i] = Math.max(mx[i], Math.min(larg(c.s, t) + 8, 230)); i += c.sp } }
+      const tot = mx.reduce((a, v) => a + v, 0), k = (W - 2 * MG) / tot, cw = mx.map(v => v * k);
+      const cabs = b.L.filter(r => r.h && r.c.length > 1).slice(0, 1);
+      const linha = (r, z) => {
+        const rh = t + 6; espaco(rh);
+        if (r.h) ret(MG, y - rh, W - 2 * MG, rh, 0.85); else if (z) ret(MG, y - rh, W - 2 * MG, rh, 0.93);
+        let x = MG, i = 0;
+        for (const c of r.c) { const w = cw.slice(i, i + c.sp).reduce((a, v) => a + v, 0); const s = corta(c.s, w - 6, t); const xx = c.n && c.sp === 1 ? x + w - 3 - larg(s, t) : (c.sp > 1 && r.c.length === 1 ? MG + (W - 2 * MG - larg(s, t)) / 2 : x + 3); txt(xx, y - rh + 4, s, t, r.h); x += w; i += c.sp }
+        y -= rh;
+      };
+      let z = 0;
+      for (const r of b.L) { if (y - (t + 6) < MG + 14) { nova(); for (const c of cabs) linha(c, 0) } linha(r, r.h ? 0 : (z++) % 2) }
+      y -= 8;
+    }
+    nova();
+    const N = pags.length, obj = [], add = s => obj.push(s) && obj.length;
+    const cat = add(''), pai = add(''), f1 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'),
+      f2 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+    const kids = [];
+    pags.forEach((p, i) => {
+      const rod = `BT /F1 7 Tf ${MG} 14 Td (${enc('BPRP · 3ª Seção · Portal Raio · página ' + (i + 1) + ' de ' + N)}) Tj ET`;
+      const s = p + '\n' + rod; const c = add(`<< /Length ${s.length} >>\nstream\n${s}\nendstream`);
+      kids.push(add(`<< /Type /Page /Parent ${pai} 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> >> /Contents ${c} 0 R >>`));
+    });
+    obj[cat - 1] = `<< /Type /Catalog /Pages ${pai} 0 R >>`;
+    obj[pai - 1] = `<< /Type /Pages /Kids [${kids.map(k => k + ' 0 R').join(' ')}] /Count ${N} >>`;
+    let out = '%PDF-1.4\n', xs = [];
+    obj.forEach((o, i) => { xs.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n` });
+    const xr = out.length;
+    out += `xref\n0 ${obj.length + 1}\n0000000000 65535 f \n` + xs.map(v => String(v).padStart(10, '0') + ' 00000 n \n').join('') + `trailer\n<< /Size ${obj.length + 1} /Root ${cat} 0 R >>\nstartxref\n${xr}\n%%EOF`;
+    const u = new Uint8Array(out.length); for (let i = 0; i < out.length; i++) u[i] = out.charCodeAt(i) & 255;  // tudo já está em 1 byte (WinAnsi)
+    return u;
+  }
+  async function entregar(bytes, nome) {
+    const f = new File([bytes], nome, { type: 'application/pdf' });
+    try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: nome }); return } } catch (e) { if (e && e.name === 'AbortError') return }
+    const url = URL.createObjectURL(f), a = document.createElement('a'); a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => { try { if (!/Android/i.test(navigator.userAgent)) window.open(url, '_blank') } catch (e) {} }, 400);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+  function pdf() {
+    const cls = [...document.body.classList];                  // impL/impK tiram a classe logo depois: guarda agora
+    const B = blocos(document.getElementById('main'), cls, []);
+    if (!B.length) { alert('Nada para gerar em PDF nesta tela.'); return }
+    const c = B.find(b => b.t === 'cab'), base = (c ? c.a.split('·').pop() : 'Portal Raio').trim();
+    const nome = (base + ' ' + new Date().toLocaleDateString('pt-BR')).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '_').replace(/^_|_$/g, '') + '.pdf';
+    entregar(gerar(B), nome);
+  }
+  const nativo = window.print.bind(window);
+  window.print = () => { if (movel()) { try { pdf() } catch (e) { alert('Não consegui gerar o PDF: ' + e.message) } } else nativo() };
+  return { pdf, gerar, blocos };
+})();
+
 
 render();
 
@@ -870,7 +965,7 @@ try{const x=JSON.parse(sessionStorage.getItem('rd2_aba')||'null');sessionStorage
   d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:99;border-radius:22px;padding:9px 16px;background:var(--gold);color:#1a1a1a;font:600 14px Barlow,system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35)';
   document.body.appendChild(d);setTimeout(()=>d.remove(),3000)}}catch(e){}
 </script>
-<script src="../config.js?v=202612181010"></script>
+<script src="../config.js?v=202612220815"></script>
 <script>window.RD2_API=window.RD2_API||'https://script.google.com/macros/s/AKfycbxPuHflFeCrYhfhALzwfR_w4l9WE39ZEZG_OeYf4u2fjPrwsW3hKD36cgTFk_BU3hwN/exec'</script>
 <script>
 if(window.top!==window)document.body.classList.add('emb');
