@@ -351,7 +351,7 @@ function vExt(){
  document.getElementById('main').innerHTML=h;
 }
 // Ranking sob medida: uma direção só para todos os critérios; desempate final sempre por antiguidade
-let M={ini:'',fim:'',gr:['Cabos e soldados'],pg:[],cprp:[],atv:true,minAr:'',excG:false,dir:'melhor',c:['ar','dk','pt'],n:20};
+let M={ini:'',fim:'',gr:['Cabos e soldados'],pg:[],cprp:[],atv:true,disp:false,minAr:'',excG:false,dir:'melhor',c:['ar','dk','pt'],n:20};
 const COLS={ar:'Armas (industriais)',dk:'Drogas kg',pt:'Pontos',pr:'Prisões',oc:'Nº de ocorrências',a:'Antiguidade',g:'Posto/graduação',mat:'Matrícula'};
 // "nota": quanto maior, melhor. Antiguidade/posto/matrícula: o mais antigo/superior conta como "melhor"
 const nota=(x,k)=>k=='a'?-x.a:k=='g'?-x.g:k=='mat'?-parseInt(x.m.replace(/\D/g,'')):x[k];
@@ -364,20 +364,21 @@ function vMedida(){
  <div class="sub-t">Quem entra</div>${grp('Posto / graduação: grupos (um ou mais)',`<div class="chips">${chipT(!M.gr.length&&!M.pg.length,"M.gr=[];M.pg=[];vMedida()",'Todos')}${Object.keys(GRUPOS).map(k=>chipT(M.gr.includes(k),`M.gr=M.gr.includes('${k}')?M.gr.filter(x=>x!='${k}'):[...M.gr,'${k}'];vMedida()`,k)).join('')}</div>`)}
  ${grp('Posto / graduação: um a um (ex.: só soldados, só tenentes)',`<div class="chips" style="flex-wrap:wrap;overflow:visible;-webkit-mask:none">${PGL.slice().reverse().map(k=>chipT(M.pg.includes(k),`M.pg=M.pg.includes('${k}')?M.pg.filter(x=>x!='${k}'):[...M.pg,'${k}'];vMedida()`,PGN[k]||k)).join('')}</div>`)}
  ${cprpUI(M,'M','vMedida')}
- ${grp('Opções',`<div class="chips">${chipT(M.atv,'M.atv=!M.atv;vMedida()','Só ativos no Pecúlio')}${chipT(M.excG,'M.excG=!M.excG;vMedida()','Excluir habilitados GAT4 nov')}</div>`)}
+ ${grp('Opções',`<div class="chips">${chipT(M.atv,'M.atv=!M.atv;vMedida()','Só ativos no Pecúlio')}${chipT(M.disp,'M.disp=!M.disp;vMedida()','Só disponíveis hoje')}${chipT(M.excG,'M.excG=!M.excG;vMedida()','Excluir habilitados GAT4 nov')}</div>`)}
  <div class="fg2">${grp('Mínimo de armas industriais',`<input type="number" min="0" inputmode="numeric" value="${M.minAr}" placeholder="sem mínimo" onchange="M.minAr=this.value;vMedida()">`)}${grp('Quantos na lista',`<input type="number" min="1" inputmode="numeric" value="${M.n}" onchange="M.n=+this.value||0;vMedida()">`)}</div>
+ ${M.disp&&!Object.values(CAD).some(c=>c.d!==undefined)?`<div class="crit" style="background:var(--wabg);color:var(--wa)">A situação (disponível/indisponível) ainda não chegou do Pecúlio: o filtro passa a valer depois da instalação do servidor v2.10.</div>`:''}
  <div class="sub-t">Ordem</div>${grp('Sentido',`<div class="chips">${chipT(!pior,"M.dir='melhor';vMedida()",'Melhores primeiro')}${chipT(pior,"M.dir='pior';vMedida()",'Últimos primeiro (do zero)')}</div>`)}
  <div class="fg2" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${critUI}</div>
  <div class="mut" style="margin-top:8px">Desempate final, sempre: antiguidade (${pior?'o mais moderno primeiro':'o mais antigo primeiro'}).</div>`);
  const[i,f]=M.ini<=M.fim?[M.ini,M.fim]:[M.fim,M.ini];const A=agreg(periodo(i,f));
  const gs=[...M.gr.flatMap(k=>GRUPOS[k]),...M.pg];const hab=new Set(gatRows(gFech).filter(r=>r.st.startsWith('Hab')).map(r=>r.m));
- let L=Object.keys(CAD).filter(m=>(!M.atv||CAD[m].at)&&(!gs.length||gs.includes(CAD[m].g))&&okC(M,m)&&(!M.excG||!hab.has(m))).map(m=>({m,...(A[m]||{oc:0,ar:0,ai:0,dk:0,pr:0,pt:0}),a:CAD[m].a,g:HIER.indexOf(CAD[m].g)}));
+ let L=Object.keys(CAD).filter(m=>(!M.atv||CAD[m].at)&&(!gs.length||gs.includes(CAD[m].g))&&okC(M,m)&&(!M.disp||CAD[m].d!==0)&&(!M.excG||!hab.has(m))).map(m=>({m,...(A[m]||{oc:0,ar:0,ai:0,dk:0,pr:0,pt:0}),a:CAD[m].a,g:HIER.indexOf(CAD[m].g)}));
  if(M.minAr!=='')L=L.filter(x=>x.ar>=+M.minAr);
  const ks=[...M.c.filter(Boolean)];if(!ks.includes('a'))ks.push('a');const s=pior?1:-1;
  L.sort((x,y)=>{for(const k of ks){const d=nota(x,k)-nota(y,k);if(d)return d*s}return 0});
  const N=Math.min(M.n||L.length,L.length);const sel_=L.slice(0,N);
  let emp='';if(N<L.length&&N>0){const u=L[N-1],p=L[N];const k0=ks.findIndex(k=>nota(u,k)!=nota(p,k));if(k0>0)emp=`Empate na ${N}ª posição decidido pelo critério "${COLS[ks[k0]]}".`;if(k0<0)emp=`Empate total na ${N}ª posição: decidir manualmente.`}
- const txtCrit=`${txtPG()}${M.cprp.length?' · '+txtC(M):''} · ${fd(i)} a ${fd(f)}${M.minAr!==''?' · armas ≥ '+M.minAr:''}${M.excG?' · fora da GAT4 nov':''}${M.atv?' · ativos':''} · ${pior?'últimos primeiro':'melhores primeiro'} · ordem: ${ks.map(k=>COLS[k]+(k=='a'?(pior?' (mais moderno primeiro)':' (mais antigo primeiro)'):'')).join(', depois ')} · ${N} de ${L.length}`;
+ const txtCrit=`${txtPG()}${M.cprp.length?' · '+txtC(M):''} · ${fd(i)} a ${fd(f)}${M.minAr!==''?' · armas ≥ '+M.minAr:''}${M.excG?' · fora da GAT4 nov':''}${M.atv?' · ativos':''}${M.disp?' · só disponíveis hoje (situação do Pecúlio)':''} · ${pior?'últimos primeiro':'melhores primeiro'} · ordem: ${ks.map(k=>COLS[k]+(k=='a'?(pior?' (mais moderno primeiro)':' (mais antigo primeiro)'):'')).join(', depois ')} · ${N} de ${L.length}`;
  window._ML={sel:sel_,crit:txtCrit};
  h+=kCard(L)+`<div class="lstc">${cab('Ranking sob medida',fd(i)+' a '+fd(f))}<div class="card"><div class="crit"><b>Critério:</b> ${esc(txtCrit)}</div>${emp?`<div class="crit" style="background:var(--wabg);color:var(--wa)">${emp}</div>`:''}${misto(M)&&ks.includes('pt')?`<div class="crit">O período junta critérios de dois Comandos; os pontos não são diretamente comparáveis.</div>`:''}
  <div class="row noprint" style="margin-bottom:8px"><button class="b" onclick="baixar()">Baixar planilha (CSV)</button><button class="b" onclick="impL()">Imprimir / PDF</button><button class="b" onclick="alert('No sistema final a combinação fica salva com um nome na Central de relatórios.')">Salvar como modelo</button></div>
@@ -753,6 +754,119 @@ function vDpo(){
  document.getElementById('main').innerHTML=h}
 function baixarDpo(){csv('relatorio_dpo_'+DP.d+'.csv','Relatório DPO · serviços de '+fd(DP.d)+' · DIRESP · BPRP',['Pergunta do formulário','Valor','Observação'],window._DP.map(f=>[f.l,f.v==null?'':fv(f.v),f.n]))}
 
+// PDF no celular (22/12/2026): no celular o "Imprimir / PDF" não funciona dentro do Portal (iframe / app instalado).
+// Lá, o botão gera um PDF de verdade, sem biblioteca externa, a partir do que a impressão mostraria,
+// e abre o compartilhamento do celular (Salvar em Arquivos, Drive, WhatsApp...). No computador continua a impressão normal.
+const PDFM = (() => {
+  const movel = () => matchMedia('(hover:none) and (pointer:coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const W = 595.28, H = 841.89, MG = 28;                       // A4 em pontos
+  const larg = (s, t) => { let w = 0; for (const c of s) w += /[il.,:;'!|]/.test(c) ? .25 : /[fjrtI ]/.test(c) ? .3 : /[mwMW]/.test(c) ? .85 : /[A-Z]/.test(c) ? .68 : /[0-9]/.test(c) ? .556 : .52; return w * t };
+  const limpa = s => (s || '').replace(/\s+/g, ' ').replace(/[≥]/g, '>=').replace(/[≤]/g, '<=').replace(/[⇆✓✔]/g, '').trim();
+  const enc = s => { let o = ''; for (const c of s) { let k = c.charCodeAt(0); const m = { '–': 150, '—': 151, '“': 147, '”': 148, '‘': 145, '’': 146, '•': 149, '…': 133, '€': 128 }; if (m[c]) k = m[c]; else if (k > 255) k = 63; o += k === 40 || k === 41 || k === 92 ? '\\' + c : k > 126 || k < 32 ? '\\' + k.toString(8).padStart(3, '0') : c } return o };
+  function oculto(el, cls) {
+    if (el.matches('.noprint,header,nav,.aviso,.faixa,.rodape,script,style,input,button,select,svg,canvas')) return true;
+    if (cls.includes('imk') && el.matches('.lstc,.fil')) return true;
+    if (cls.includes('iml') && el.matches('.cmpc')) return true;
+    if (el.matches('.cabimp') || (cls.includes('imk') && el.matches('.cabk'))) return false;
+    return getComputedStyle(el).display === 'none';
+  }
+  function blocos(el, cls, out) {                                  // percorre a tela como a impressão mostraria
+    for (const c of el.children) {
+      if (oculto(c, cls)) continue;
+      if (c.matches('.cabimp')) { const b = c.querySelector('b'), m = c.querySelector('.mut'); out.push({ t: 'cab', a: limpa(b && b.textContent), b: limpa(m && m.textContent) }); continue }
+      if (c.tagName === 'TABLE') { const L = []; for (const tr of c.rows) { if (oculto(tr, cls)) continue; const cs = [...tr.cells].filter(td => !oculto(td, cls)); if (cs.length) L.push({ h: cs.some(x => x.tagName === 'TH'), c: cs.map(x => ({ s: limpa(x.innerText), n: x.matches('.n,.num') || /^[\d.,%\s-]+$/.test(limpa(x.innerText)), sp: x.colSpan || 1 })) }) } if (L.length) out.push({ t: 'tab', L }); continue }
+      if (c.matches('.pbar')) continue;   // gráfico de barras: os números já estão na tabela
+      if (c.matches('.kpi,.pk')) { const s = [...(c.matches('.pk') ? c.firstElementChild || c : c).children].map(x => limpa(x.innerText)).filter(Boolean).join(': ').replace(/^([^:]+): ([^:]+): /, '$1: $2 · '); if (s) out.push({ t: 'txt', s, b: 1 }); continue }
+      const temBloco = c.querySelector('table,.cabimp,div,p,h1,h2,h3,li');
+      if (!temBloco) { const s = limpa(c.innerText); if (s) out.push({ t: 'txt', s, b: /^(B|H\d|STRONG)$/.test(c.tagName) || c.matches('.kpi') }); continue }
+      blocos(c, cls, out);
+    }
+    return out;
+  }
+  let LOGO = null;
+  function logo() {   // brasão da própria página → JPEG (fundo branco), para entrar no PDF
+    try { const im = document.querySelector('.cabimp img') || document.querySelector('.brasao'); if (!im || !im.naturalWidth) return null;
+      const k = Math.min(1, 220 / im.naturalWidth), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+      return { w: c.width, h: c.height, d: atob(c.toDataURL('image/jpeg', .9).split(',')[1]) } } catch (e) { return null } }
+  function gerar(B) {
+    LOGO = logo();
+    const pags = []; let ops = [], y = H - MG;
+    const nova = () => { if (ops.length) pags.push(ops.join('\n')); ops = []; y = H - MG };
+    const txt = (x, yy, s, t, f) => ops.push(`BT /${f ? 'F2' : 'F1'} ${t} Tf ${x.toFixed(1)} ${yy.toFixed(1)} Td (${enc(s)}) Tj ET`);
+    const ret = (x, yy, w, h, g) => ops.push(`${g} g ${x.toFixed(1)} ${yy.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)} re f 0 g`);
+    const corta = (s, w, t) => { if (larg(s, t) <= w) return s; while (s.length > 1 && larg(s + '…', t) > w) s = s.slice(0, -1); return s + '…' };
+    const quebra = (s, w, t) => { const L = []; let l = ''; for (const p of s.split(' ')) { const n = l ? l + ' ' + p : p; if (larg(n, t) > w && l) { L.push(l); l = p } else l = n } if (l) L.push(l); return L };
+    const espaco = h => { if (y - h < MG + 14) nova() };
+    for (const b of B) {
+      if (b.t === 'cab') {   // mesmo cabeçalho dos relatórios: brasão, PMPE/BPRP/3ª Seção, faixa vermelha e amarela, título em faixa escura
+        espaco(110); const L = MG + (LOGO ? 54 : 0);
+        if (LOGO) ops.push(`q 46 0 0 ${(46 * LOGO.h / LOGO.w).toFixed(1)} ${MG} ${(y - 50).toFixed(1)} cm /Im1 Do Q`);
+        ops.push('0.24 0.26 0.29 rg'); txt(L, y - 14, 'POLÍCIA MILITAR DE PERNAMBUCO', 8.5, 1);
+        ops.push('0.12 0.13 0.15 rg'); txt(L, y - 30, 'BATALHÃO DE POLÍCIA DE RADIOPATRULHA', 13, 1);
+        ops.push('0.24 0.26 0.29 rg'); txt(L, y - 43, '3ª SEÇÃO · ESTATÍSTICA E PLANEJAMENTO', 8.5, 0); ops.push('0 g');
+        const lw = W - 2 * MG; ops.push(`0.71 0.07 0.11 rg ${MG} ${(y - 58).toFixed(1)} ${(lw * .7).toFixed(1)} 3 re f 0.95 0.77 0 rg ${(MG + lw * .7).toFixed(1)} ${(y - 58).toFixed(1)} ${(lw * .3).toFixed(1)} 3 re f 0 g`);
+        const t = String(b.a || '').replace(/^PMPE · BPRP · 3ª Seção – Estatística · /, '').toUpperCase();
+        ops.push(`0.17 0.19 0.21 rg ${MG} ${(y - 84).toFixed(1)} ${lw} 20 re f 1 g`); txt(MG + (lw - larg(t, 12)) / 2, y - 78, t, 12, 1);
+        ops.push(`0.91 0.92 0.93 rg ${MG} ${(y - 98).toFixed(1)} ${lw} 14 re f 0.17 0.19 0.21 rg`); const sb = corta(String(b.b || ''), lw - 10, 8); txt(MG + (lw - larg(sb, 8)) / 2, y - 94, sb, 8, 1); ops.push('0 g');
+        y -= 108; continue }
+      if (b.t === 'txt') { const t = b.b ? 9 : 8; const L = quebra(b.s, W - 2 * MG, t); for (const l of L) { espaco(12); txt(MG, y - 9, l, t, b.b); y -= t + 3 } y -= 3; continue }
+      const nc = Math.max(...b.L.map(r => r.c.reduce((a, c) => a + c.sp, 0))), t = nc > 9 ? 7 : 8;
+      const mx = Array(nc).fill(12);
+      for (const r of b.L) { let i = 0; for (const c of r.c) { if (c.sp === 1) mx[i] = Math.max(mx[i], Math.min(larg(c.s, t) + 8, 230)); i += c.sp } }
+      const tot = mx.reduce((a, v) => a + v, 0), k = (W - 2 * MG) / tot, cw = mx.map(v => v * k);
+      const cabs = b.L.filter(r => r.h && r.c.length > 1).slice(0, 1);
+      const linha = (r, z) => {
+        const rh = t + 6; espaco(rh);
+        if (r.h) ret(MG, y - rh, W - 2 * MG, rh, 0.85); else if (z) ret(MG, y - rh, W - 2 * MG, rh, 0.93);
+        let x = MG, i = 0;
+        for (const c of r.c) { const w = cw.slice(i, i + c.sp).reduce((a, v) => a + v, 0); const s = corta(c.s, w - 6, t); const xx = c.n && c.sp === 1 ? x + w - 3 - larg(s, t) : (c.sp > 1 && r.c.length === 1 ? MG + (W - 2 * MG - larg(s, t)) / 2 : x + 3); txt(xx, y - rh + 4, s, t, r.h); x += w; i += c.sp }
+        y -= rh;
+      };
+      let z = 0;
+      for (const r of b.L) { if (y - (t + 6) < MG + 14) { nova(); for (const c of cabs) linha(c, 0) } linha(r, r.h ? 0 : (z++) % 2) }
+      y -= 8;
+    }
+    nova();
+    const N = pags.length, obj = [], add = s => obj.push(s) && obj.length;
+    const cat = add(''), pai = add(''), f1 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'),
+      f2 = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+    const im = LOGO ? add(`<< /Type /XObject /Subtype /Image /Width ${LOGO.w} /Height ${LOGO.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${LOGO.d.length} >>\nstream\n${LOGO.d}\nendstream`) : 0;
+    const kids = [];
+    pags.forEach((p, i) => {
+      const rod = `BT /F1 7 Tf ${MG} 14 Td (${enc('BPRP · 3ª Seção · Portal Raio · página ' + (i + 1) + ' de ' + N)}) Tj ET`;
+      const s = p + '\n' + rod; const c = add(`<< /Length ${s.length} >>\nstream\n${s}\nendstream`);
+      kids.push(add(`<< /Type /Page /Parent ${pai} 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >>${im ? ` /XObject << /Im1 ${im} 0 R >>` : ''} >> /Contents ${c} 0 R >>`));
+    });
+    obj[cat - 1] = `<< /Type /Catalog /Pages ${pai} 0 R >>`;
+    obj[pai - 1] = `<< /Type /Pages /Kids [${kids.map(k => k + ' 0 R').join(' ')}] /Count ${N} >>`;
+    let out = '%PDF-1.4\n', xs = [];
+    obj.forEach((o, i) => { xs.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n` });
+    const xr = out.length;
+    out += `xref\n0 ${obj.length + 1}\n0000000000 65535 f \n` + xs.map(v => String(v).padStart(10, '0') + ' 00000 n \n').join('') + `trailer\n<< /Size ${obj.length + 1} /Root ${cat} 0 R >>\nstartxref\n${xr}\n%%EOF`;
+    const u = new Uint8Array(out.length); for (let i = 0; i < out.length; i++) u[i] = out.charCodeAt(i) & 255;  // tudo já está em 1 byte (WinAnsi)
+    return u;
+  }
+  async function entregar(bytes, nome) {
+    const f = new File([bytes], nome, { type: 'application/pdf' });
+    try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: nome }); return } } catch (e) { if (e && e.name === 'AbortError') return }
+    const url = URL.createObjectURL(f), a = document.createElement('a'); a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => { try { if (!/Android/i.test(navigator.userAgent)) window.open(url, '_blank') } catch (e) {} }, 400);
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+  function pdf() {
+    const cls = [...document.body.classList];                  // impL/impK tiram a classe logo depois: guarda agora
+    const B = blocos(document.getElementById('main'), cls, []);
+    if (!B.length) { alert('Nada para gerar em PDF nesta tela.'); return }
+    const c = B.find(b => b.t === 'cab'), base = (c ? c.a.split('·').pop() : 'Portal Raio').trim();
+    const nome = (base + ' ' + new Date().toLocaleDateString('pt-BR')).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '_').replace(/^_|_$/g, '') + '.pdf';
+    entregar(gerar(B), nome);
+  }
+  const nativo = window.print.bind(window);
+  window.print = () => { if (movel()) { try { pdf() } catch (e) { alert('Não consegui gerar o PDF: ' + e.message) } } else nativo() };
+  return { pdf, gerar, blocos };
+})();
+
 
 render();
 
@@ -870,7 +984,7 @@ try{const x=JSON.parse(sessionStorage.getItem('rd2_aba')||'null');sessionStorage
   d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:99;border-radius:22px;padding:9px 16px;background:var(--gold);color:#1a1a1a;font:600 14px Barlow,system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35)';
   document.body.appendChild(d);setTimeout(()=>d.remove(),3000)}}catch(e){}
 </script>
-<script src="config.js?v=202612181010"></script>
+<script src="config.js?v=202612231022"></script>
 <script>window.RD2_API=window.RD2_API||'https://script.google.com/macros/s/AKfycbxPuHflFeCrYhfhALzwfR_w4l9WE39ZEZG_OeYf4u2fjPrwsW3hKD36cgTFk_BU3hwN/exec'</script>
 <script>
 if(window.top!==window)document.body.classList.add('emb');
