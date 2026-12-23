@@ -123,7 +123,7 @@ body.emb>header{display:none}@media (max-width:820px){:root,:root[data-theme]{co
  window.acNorm=v=>{v=String(v||'').trim();const d=dig(v);return /^\d{7}$/.test(d)&&d.length===v.replace(/[\s.\-]/g,'').length?d.slice(0,6)+'-'+d.slice(6):v};
 })();
 </script>
-<script src="../config.js?v=202612231020"></script><script>window.RD2_API=window.RD2_API||'https://script.google.com/macros/s/AKfycbxPuHflFeCrYhfhALzwfR_w4l9WE39ZEZG_OeYf4u2fjPrwsW3hKD36cgTFk_BU3hwN/exec'</script>
+<script src="../config.js?v=202612231945"></script><script>window.RD2_API=window.RD2_API||'https://script.google.com/macros/s/AKfycbxPuHflFeCrYhfhALzwfR_w4l9WE39ZEZG_OeYf4u2fjPrwsW3hKD36cgTFk_BU3hwN/exec'</script>
 <script>// Lista com busca ao digitar (P3, 15/12/2026). Uso: <input data-lb="nome"> + window.LB_FONTE(nome) e window.LB_ESCOLHA(input, valor)
 (function(){
  const box=document.createElement('div');box.className='acbox';box.hidden=true;box.setAttribute('role','listbox');
@@ -324,7 +324,7 @@ function delCurta(d){d=String(d||'').trim();const u=d.toUpperCase();let m;
  if((m=u.match(/(\d+)\s*ª?\s*SECCIONAL\s*-\s*([^-]+)/)))return (+m[1])+'ª Seccional de '+minus(m[2].trim());
  if(/^DHPP/.test(u))return 'DHPP';if(/^DPCA/.test(u))return 'DPCA';if(/^POLINTER/.test(u))return 'Polinter';
  return d}
-function relNovo(){const ar=(S.areas||[])[0]||{};return {presos:'',armas:'',veic:'',mun:false,drogas:false,outros:false,
+function relNovo(){const ar=(S.areas||[])[0]||{};return {presos:'',armas:'',veic:'',mun:false,drogas:false,outros:false,mand:false,
  bairro:String(ar.b||'').replace(new RegExp('\\s*-\\s*'+String(ar.c||'#').replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'$','i'),''),cidade:ar.c||'',ais:ar.a||'',deleg:'',fato:agora(),tit:'',foto:null,txt:'',img:''}}
 // lista do material, a partir do rascunho (RL) ou da ocorrência (o)
 function relItens(x){const it=[],ag={},R=x.rel||{};
@@ -342,8 +342,9 @@ function relTitulo(x){const t=[],ar=+x.armas,dr=x.drogas===true||(Array.isArray(
  if(temArma)t.push(Array.isArray(x.armas)&&x.armas.length&&x.armas.every(a=>a.cls==='SIMULACRO')?'APREENSÃO DE SIMULACRO':'APREENSÃO DE ARMA DE FOGO');
  if(temDr)t.push(t.length?'DROGAS':'APREENSÃO DE DROGAS');if(temMu&&!temArma&&!temDr)t.push('APREENSÃO DE MUNIÇÕES');
  if(temVe&&!t.length)t.push('RECUPERAÇÃO DE VEÍCULO');
+ if(x.mand||T.mand)t.push(t.length?'MANDADO DE PRISÃO':'CUMPRIMENTO DE MANDADO DE PRISÃO');   // 23/12/2026: pedido do CB LEMOS no teste real
  return t.join(' E ')||((+x.presos>0||T.preso)?'CONDUÇÃO À DELEGACIA':'OCORRÊNCIA POLICIAL')}
-function relPrelTxt(x){const pf=prefTxt(S.viaturas),p=[],np=+x.presos,na=+x.armas,nv=+x.veic;
+function relPrelTxt(x){const pf=prefTxt(S.viaturas),p=[],np=Math.max(+x.presos||0,x.mand?1:0),na=+x.armas,nv=+x.veic;
  if(np>0)p.push(z2(np)+' '+(np>1?'pessoas':'pessoa'));if(na>0)p.push(z2(na)+' '+(na>1?'armas de fogo':'arma de fogo'));
  if(x.mun)p.push('munições');if(x.drogas)p.push('drogas');if(nv>0)p.push(z2(nv)+' '+(nv>1?'veículos':'veículo'));if(x.outros)p.push('outros materiais');
  const loc=[minus(x.bairro),x.cidade?minus(x.cidade)+'/PE':''].filter(Boolean).join(' – ');
@@ -351,7 +352,7 @@ function relPrelTxt(x){const pf=prefTxt(S.viaturas),p=[],np=+x.presos,na=+x.arma
 
 ⚡ ${x.tit||relTitulo(x)}
 
-A ${S.equipe}${pf?' ('+pf+')':''} segue para a ${delCurta(x.deleg)||'delegacia'}${p.length?', conduzindo '+juntaE(p):''}.
+A ${S.equipe}${pf?' ('+pf+')':''} segue para a ${delCurta(x.deleg)||'delegacia'}${p.length?', conduzindo '+juntaE(p):''}${x.mand?(np>1?', uma delas':'')+' com mandado de prisão em aberto':''}.
 
 📍 ${loc}
 🕒 ${dataRel(x.fato)}
@@ -385,7 +386,7 @@ function relprel(){const x=RL;
  return `<h2>Release preliminar</h2><p class="mut">Na hora da ocorrência, a caminho da delegacia. Equipe, viaturas e hora já vêm do serviço. Os detalhes (calibres, quantidades, M-, BOE) ficam para o release final.</p>
  <div class="card"><h3>O que a equipe está conduzindo?</h3><p class="mut">Conte só pessoas, armas e veículos. Deixe 0 no que não houver.</p>
  ${num('presos','Pessoas')}${num('armas','Armas de fogo')}${num('veic','Veículos')}
- <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">${ck('mun','Munições')}${ck('drogas','Drogas')}${ck('outros','Outros materiais')}</div></div>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">${ck('mand','Mandado de prisão')}${ck('mun','Munições')}${ck('drogas','Drogas')}${ck('outros','Outros materiais')}</div></div>
  <div class="card"><h3>Onde e para onde</h3>
  <div class="row"><div><label>Bairro</label><input data-rl="bairro" value="${esc(x.bairro)}"></div><div><label>Município</label><input data-rl="cidade" value="${esc(x.cidade)}"></div></div>
  <label>Delegacia para onde está seguindo</label><input list="dlg" data-rl="deleg" value="${esc(x.deleg)}" placeholder="Ex.: DP do Varadouro">
@@ -397,7 +398,7 @@ const REL_MAX=350;
 const bairroDe=o=>o.bairro||o.locTxt||'';
 function relInicio(o){const b=bairroDe(o);return `Durante rondas${b?' no bairro '+minus(b):''}, a equipe `}
 function relFinalTxt(o,rel){const it=relItens(o),n=(o.imp||[]).length||(o.rel&&o.rel.presos)||0,ais=o.ais||((S.areas||[]).find(a=>a.b===o.bairro)||{}).a||'';
- const tit=(o.rel&&o.rel.tit)||relTitulo({tipos:{arma:o.armas.length,droga:o.drogas.length,mun:o.mun.length,preso:n,veic:o.veic.length||(o.rel&&o.rel.veic)},armas:o.armas});
+ const tit=(o.rel&&o.rel.tit)||relTitulo({tipos:{arma:o.armas.length,droga:o.drogas.length,mun:o.mun.length,preso:n,veic:o.veic.length||(o.rel&&o.rel.veic),mand:(o.imp||[]).some(p=>p.res==='MANDADO')||(o.rel&&o.rel.mand)},armas:o.armas});
  const mk=o.mike?(/^M-/i.test(o.mike)?o.mike:'M-'+o.mike):'',bo=o.boe?(/^BOE-/i.test(o.boe)?o.boe:'BOE-'+o.boe):'';
  const nats=(o.naturezas||[]).map(n=>minus(String(n).replace(/\s*-\s*(doloso|culposo)\b.*$/i,'')).replace(/\((\S)/g,(m,c)=>'('+c.toUpperCase())),natTxt=juntaE(nats);
  const RES_ESP={MANDADO:'Cumprimento de mandado',RECAPTURADO:'Recaptura'},cont={};(o.imp||[]).forEach(p=>{const r=String(p.res||'').trim();if(r)cont[r]=(cont[r]||0)+1});
@@ -423,6 +424,7 @@ document.addEventListener('input',e=>{const t=e.target;if(!t||!t.dataset)return;
 function relSet(t){const p=t.dataset.rl.split('.');let o=RL;while(p.length>1)o=o[p.shift()];o[p[0]]=t.type==='checkbox'?t.checked:t.value;
  if(t.dataset.rl==='txt'){const w=document.querySelector('a[href^="https://wa.me/"]');if(w)w.href='https://wa.me/?text='+encodeURIComponent(t.value)}}
 async function relGera(b){const x=RL;
+ if(x.mand&&!(+x.presos>0))x.presos=1;   // mandado de prisão: pelo menos 1 pessoa conduzida
  if(!(+x.presos>0||+x.armas>0||+x.veic>0||x.mun||x.drogas||x.outros)){erro='Informe o que a equipe está conduzindo (pessoas, armas, veículos ou material).';return render()}
  if(!(x.deleg||'').trim()){erro='Informe a delegacia para onde a equipe está seguindo.';return render()}
  if(!dtOk(x.fato)){erro='Informe a data e a hora do fato.';return render()}
@@ -431,8 +433,8 @@ async function relGera(b){const x=RL;
  // a ocorrência nasce aqui, como rascunho; os detalhes (calibres, quantidades, imputados) são preenchidos depois da delegacia
  const o=novaOc();o.fato=x.fato;o.bairro=(x.bairro||'').toUpperCase();o.cidade=(x.cidade||'').toUpperCase();if(x.ais)o.ais=x.ais;o.deleg=x.deleg;
  const resumo=[+x.presos>0?z2(x.presos)+' pessoa(s)':'',+x.armas>0?z2(x.armas)+' arma(s) de fogo':'',x.mun?'munições':'',x.drogas?'drogas':'',+x.veic>0?z2(x.veic)+' veículo(s)':'',x.outros?'outros materiais':''].filter(Boolean);
- o.obs='Release preliminar: conduzindo '+juntaE(resumo)+'. Completar os detalhes.';
- o.rel={tit:x.tit,txt:x.txt,ts:agora(),deleg0:o.deleg,bairro0:o.bairro,presos:+x.presos||0,armas:+x.armas||0,veic:+x.veic||0,mun:!!x.mun,drogas:!!x.drogas,outros:!!x.outros};
+ o.obs='Release preliminar: conduzindo '+juntaE(resumo)+(x.mand?' (mandado de prisão em aberto: no imputado, escolha o resultado MANDADO)':'')+'. Completar os detalhes.';
+ o.rel={tit:x.tit,txt:x.txt,ts:agora(),deleg0:o.deleg,bairro0:o.bairro,presos:+x.presos||0,armas:+x.armas||0,veic:+x.veic||0,mun:!!x.mun,drogas:!!x.drogas,outros:!!x.outros,mand:!!x.mand};
  const ant=x.oi!=null&&S.ocs[x.oi]&&S.ocs[x.oi].rel?S.ocs[x.oi]:null;if(ant&&ant.id)o.id=ant.id;carimbaOc(o);
  if(ant)S.ocs[x.oi]=o;else{S.ocs.push(o);x.oi=S.ocs.length-1}salvo();render();window.scrollTo(0,0)}
 
