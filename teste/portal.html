@@ -351,7 +351,7 @@ function vExt(){
  document.getElementById('main').innerHTML=h;
 }
 // Ranking sob medida: uma direção só para todos os critérios; desempate final sempre por antiguidade
-let M={ini:'',fim:'',gr:['Cabos e soldados'],pg:[],cprp:[],atv:true,minAr:'',excG:false,dir:'melhor',c:['ar','dk','pt'],n:20};
+let M={ini:'',fim:'',gr:['Cabos e soldados'],pg:[],cprp:[],atv:true,disp:false,minAr:'',excG:false,dir:'melhor',c:['ar','dk','pt'],n:20};
 const COLS={ar:'Armas (industriais)',dk:'Drogas kg',pt:'Pontos',pr:'Prisões',oc:'Nº de ocorrências',a:'Antiguidade',g:'Posto/graduação',mat:'Matrícula'};
 // "nota": quanto maior, melhor. Antiguidade/posto/matrícula: o mais antigo/superior conta como "melhor"
 const nota=(x,k)=>k=='a'?-x.a:k=='g'?-x.g:k=='mat'?-parseInt(x.m.replace(/\D/g,'')):x[k];
@@ -364,20 +364,21 @@ function vMedida(){
  <div class="sub-t">Quem entra</div>${grp('Posto / graduação: grupos (um ou mais)',`<div class="chips">${chipT(!M.gr.length&&!M.pg.length,"M.gr=[];M.pg=[];vMedida()",'Todos')}${Object.keys(GRUPOS).map(k=>chipT(M.gr.includes(k),`M.gr=M.gr.includes('${k}')?M.gr.filter(x=>x!='${k}'):[...M.gr,'${k}'];vMedida()`,k)).join('')}</div>`)}
  ${grp('Posto / graduação: um a um (ex.: só soldados, só tenentes)',`<div class="chips" style="flex-wrap:wrap;overflow:visible;-webkit-mask:none">${PGL.slice().reverse().map(k=>chipT(M.pg.includes(k),`M.pg=M.pg.includes('${k}')?M.pg.filter(x=>x!='${k}'):[...M.pg,'${k}'];vMedida()`,PGN[k]||k)).join('')}</div>`)}
  ${cprpUI(M,'M','vMedida')}
- ${grp('Opções',`<div class="chips">${chipT(M.atv,'M.atv=!M.atv;vMedida()','Só ativos no Pecúlio')}${chipT(M.excG,'M.excG=!M.excG;vMedida()','Excluir habilitados GAT4 nov')}</div>`)}
+ ${grp('Opções',`<div class="chips">${chipT(M.atv,'M.atv=!M.atv;vMedida()','Só ativos no Pecúlio')}${chipT(M.disp,'M.disp=!M.disp;vMedida()','Só disponíveis hoje')}${chipT(M.excG,'M.excG=!M.excG;vMedida()','Excluir habilitados GAT4 nov')}</div>`)}
  <div class="fg2">${grp('Mínimo de armas industriais',`<input type="number" min="0" inputmode="numeric" value="${M.minAr}" placeholder="sem mínimo" onchange="M.minAr=this.value;vMedida()">`)}${grp('Quantos na lista',`<input type="number" min="1" inputmode="numeric" value="${M.n}" onchange="M.n=+this.value||0;vMedida()">`)}</div>
+ ${M.disp&&!Object.values(CAD).some(c=>c.d!==undefined)?`<div class="crit" style="background:var(--wabg);color:var(--wa)">A situação (disponível/indisponível) ainda não chegou do Pecúlio: o filtro passa a valer depois da instalação do servidor v2.10.</div>`:''}
  <div class="sub-t">Ordem</div>${grp('Sentido',`<div class="chips">${chipT(!pior,"M.dir='melhor';vMedida()",'Melhores primeiro')}${chipT(pior,"M.dir='pior';vMedida()",'Últimos primeiro (do zero)')}</div>`)}
  <div class="fg2" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${critUI}</div>
  <div class="mut" style="margin-top:8px">Desempate final, sempre: antiguidade (${pior?'o mais moderno primeiro':'o mais antigo primeiro'}).</div>`);
  const[i,f]=M.ini<=M.fim?[M.ini,M.fim]:[M.fim,M.ini];const A=agreg(periodo(i,f));
  const gs=[...M.gr.flatMap(k=>GRUPOS[k]),...M.pg];const hab=new Set(gatRows(gFech).filter(r=>r.st.startsWith('Hab')).map(r=>r.m));
- let L=Object.keys(CAD).filter(m=>(!M.atv||CAD[m].at)&&(!gs.length||gs.includes(CAD[m].g))&&okC(M,m)&&(!M.excG||!hab.has(m))).map(m=>({m,...(A[m]||{oc:0,ar:0,ai:0,dk:0,pr:0,pt:0}),a:CAD[m].a,g:HIER.indexOf(CAD[m].g)}));
+ let L=Object.keys(CAD).filter(m=>(!M.atv||CAD[m].at)&&(!gs.length||gs.includes(CAD[m].g))&&okC(M,m)&&(!M.disp||CAD[m].d!==0)&&(!M.excG||!hab.has(m))).map(m=>({m,...(A[m]||{oc:0,ar:0,ai:0,dk:0,pr:0,pt:0}),a:CAD[m].a,g:HIER.indexOf(CAD[m].g)}));
  if(M.minAr!=='')L=L.filter(x=>x.ar>=+M.minAr);
  const ks=[...M.c.filter(Boolean)];if(!ks.includes('a'))ks.push('a');const s=pior?1:-1;
  L.sort((x,y)=>{for(const k of ks){const d=nota(x,k)-nota(y,k);if(d)return d*s}return 0});
  const N=Math.min(M.n||L.length,L.length);const sel_=L.slice(0,N);
  let emp='';if(N<L.length&&N>0){const u=L[N-1],p=L[N];const k0=ks.findIndex(k=>nota(u,k)!=nota(p,k));if(k0>0)emp=`Empate na ${N}ª posição decidido pelo critério "${COLS[ks[k0]]}".`;if(k0<0)emp=`Empate total na ${N}ª posição: decidir manualmente.`}
- const txtCrit=`${txtPG()}${M.cprp.length?' · '+txtC(M):''} · ${fd(i)} a ${fd(f)}${M.minAr!==''?' · armas ≥ '+M.minAr:''}${M.excG?' · fora da GAT4 nov':''}${M.atv?' · ativos':''} · ${pior?'últimos primeiro':'melhores primeiro'} · ordem: ${ks.map(k=>COLS[k]+(k=='a'?(pior?' (mais moderno primeiro)':' (mais antigo primeiro)'):'')).join(', depois ')} · ${N} de ${L.length}`;
+ const txtCrit=`${txtPG()}${M.cprp.length?' · '+txtC(M):''} · ${fd(i)} a ${fd(f)}${M.minAr!==''?' · armas ≥ '+M.minAr:''}${M.excG?' · fora da GAT4 nov':''}${M.atv?' · ativos':''}${M.disp?' · só disponíveis hoje (situação do Pecúlio)':''} · ${pior?'últimos primeiro':'melhores primeiro'} · ordem: ${ks.map(k=>COLS[k]+(k=='a'?(pior?' (mais moderno primeiro)':' (mais antigo primeiro)'):'')).join(', depois ')} · ${N} de ${L.length}`;
  window._ML={sel:sel_,crit:txtCrit};
  h+=kCard(L)+`<div class="lstc">${cab('Ranking sob medida',fd(i)+' a '+fd(f))}<div class="card"><div class="crit"><b>Critério:</b> ${esc(txtCrit)}</div>${emp?`<div class="crit" style="background:var(--wabg);color:var(--wa)">${emp}</div>`:''}${misto(M)&&ks.includes('pt')?`<div class="crit">O período junta critérios de dois Comandos; os pontos não são diretamente comparáveis.</div>`:''}
  <div class="row noprint" style="margin-bottom:8px"><button class="b" onclick="baixar()">Baixar planilha (CSV)</button><button class="b" onclick="impL()">Imprimir / PDF</button><button class="b" onclick="alert('No sistema final a combinação fica salva com um nome na Central de relatórios.')">Salvar como modelo</button></div>
@@ -965,7 +966,7 @@ try{const x=JSON.parse(sessionStorage.getItem('rd2_aba')||'null');sessionStorage
   d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:99;border-radius:22px;padding:9px 16px;background:var(--gold);color:#1a1a1a;font:600 14px Barlow,system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35)';
   document.body.appendChild(d);setTimeout(()=>d.remove(),3000)}}catch(e){}
 </script>
-<script src="../config.js?v=202612220815"></script>
+<script src="../config.js?v=202612222235"></script>
 <script>window.RD2_API=window.RD2_API||'https://script.google.com/macros/s/AKfycbxPuHflFeCrYhfhALzwfR_w4l9WE39ZEZG_OeYf4u2fjPrwsW3hKD36cgTFk_BU3hwN/exec'</script>
 <script>
 if(window.top!==window)document.body.classList.add('emb');
