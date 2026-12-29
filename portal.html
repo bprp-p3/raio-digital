@@ -226,9 +226,9 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
 function modo(m){S.modo=m;S.aba=m=='tropa'?'gat4':'medida';document.getElementById('mTropa').classList.toggle('on',m=='tropa');document.getElementById('mP3').classList.toggle('on',m=='p3');document.getElementById('modoTxt').textContent=m=='p3'?'Área da P3':'Portal da Tropa';render();window.scrollTo(0,0)}
 function aba(a){S.aba=a;render();const n=document.getElementById('nav');if(n.getBoundingClientRect().top<=0)window.scrollTo(0,n.offsetTop)}
 function render(){
- const abas=S.modo=='tropa'?[['gat4','GAT4'],['ptropa','Protocolos'],...(window.GEST?[['rank','Ranking geral'],['medida','Ranking sob medida']]:[]),['ext','Meu extrato'],['regras','Regras e pontuações']]:[['proto','Painel de Protocolos'],['medida','Ranking sob medida'],['dpo','Relatório DPO'],['sace','Ocorrências para a SACE'],['ocorr','Ocorrências e apreensões'],['comp','Comparativo anual'],['gat4','GAT4 (P3)'],['confp','Conferência do piloto'],['acessos','Acessos ao Portal']];
+ const abas=S.modo=='tropa'?[['gat4','GAT4'],['ptropa','Protocolos'],...(window.GEST?[['rank','Ranking geral'],['medida','Ranking sob medida']]:[]),['ext','Meu extrato'],['regras','Regras e pontuações']]:[['proto','Painel de Protocolos'],['medida','Ranking sob medida'],['dpo','Relatório DPO'],['sace','Ocorrências para a SACE'],['ocorr','Ocorrências e apreensões'],['comp','Comparativo anual'],['gat4','GAT4 (P3)'],['servs','Serviços do Raio 2.0'],['confp','Conferência do piloto'],['acessos','Acessos ao Portal']];
  document.getElementById('nav').innerHTML=abas.map(([k,t])=>`<button class="${S.aba==k?'on':''}" onclick="aba('${k}')">${t}</button>`).join('');
- ({minha:vMinha,gat4:vGat4,ptropa:vProtoT,rank:vRank,ext:vExt,medida:vMedida,comp:vComp,regras:vRegras,ocorr:vOcorr,sace:vSace,dpo:vDpo,proto:vProto,acessos:vAcessos,confp:vConfP})[S.aba]();
+ ({minha:vMinha,gat4:vGat4,ptropa:vProtoT,rank:vRank,ext:vExt,medida:vMedida,comp:vComp,regras:vRegras,ocorr:vOcorr,sace:vSace,dpo:vDpo,proto:vProto,acessos:vAcessos,confp:vConfP,servs:vServs})[S.aba]();
 }
 function periodo(ini,fim){if(ini>fim)[ini,fim]=[fim,ini];return OC.filter(o=>o.d>=ini&&o.d<=fim)}
 function ultDia(m){const[y,mm]=m.split('-').map(Number);return m+'-'+String(new Date(y,mm,0).getDate()).padStart(2,'0')}
@@ -938,6 +938,62 @@ function vConfP(){
    </div></details>`).join('')+`</div>`}).join('');
  document.getElementById('main').innerHTML=h;
 }
+// Área da P3 · Serviços do Raio 2.0 (v2.11, CB LEMOS 29/12/2026): lista dos serviços do app e relatório de cada um, só leitura.
+// Os dados vêm na hora do servidor (não ficam no arquivo do Portal). Sem dados de identificação de imputados.
+let SV_DIAS=15,SV_LISTA=null,SV_ATUAL=null;
+const svData=v=>{v=String(v||'');if(!v)return '—';const d=v.slice(0,10).split('-');return d.length===3?(d[2]+'/'+d[1]+'/'+d[0]+(v.length>11?' '+v.slice(11,16):'')):v};
+const svPol=m=>{const p=CAD[m];return p?esc((p.g?p.g+' ':'')+p.n):'<span class="crit" style="padding:0 4px">fora do cadastro</span>'};
+const svSel=st=>`<span style="flex:none;white-space:nowrap;display:inline-block;padding:2px 8px;border-radius:4px;font:700 11px Barlow,system-ui,sans-serif;letter-spacing:.05em;${st==='ENCERRADO'?'background:#1f7a3a;color:#fff':'background:var(--gold);color:#1a1a1a'}">${st}</span>`;
+function vServs(){
+ if(SV_ATUAL)return svRelatorio(SV_ATUAL);
+ const m=document.getElementById('main');
+ m.innerHTML=`<div class="card"><div style="font-size:20px;font-weight:700">Serviços do Raio 2.0</div><p class="mut" style="margin:6px 0 0">Serviços registrados pelas equipes no app, <b>na hora</b>. Toque num serviço para ver o relatório completo, na ordem do Forms. Só leitura: a correção e a validação pela P3 vêm na próxima etapa.</p>
+ <div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap">${[7,15,30,60].map(d=>`<button class="b${SV_DIAS===d?' pri':''}" onclick="SV_DIAS=${d};SV_LISTA=null;vServs()">Últimos ${d} dias</button>`).join('')}<button class="b" onclick="SV_LISTA=null;vServs()">Atualizar</button></div></div><div id="sv-l"><div class="card mut">Carregando os serviços…</div></div>`;
+ const mostra=L=>{const el=document.getElementById('sv-l');if(!el)return;
+  if(!L.length){el.innerHTML='<div class="card mut">Nenhum serviço do app nesse período.</div>';return}
+  const dias={};L.forEach(x=>{const d=String(x.assuncao||x.atualizadoEm).slice(0,10);(dias[d]=dias[d]||[]).push(x)});
+  el.innerHTML=Object.keys(dias).sort().reverse().map(d=>`<div class="card"><div style="font-size:17px;font-weight:700;margin-bottom:4px">${svData(d)}</div>`+dias[d].map(x=>`<div class="cl" style="display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid var(--ln);padding:10px 0;cursor:pointer" onclick="svAbre('${esc(x.cod)}')"><div style="min-width:0"><b>${esc(x.cod)}</b> · ${esc(x.equipe||'—')}<div class="mut" style="font-size:12px">${esc([x.cprp,x.pelotao,x.modalidade].filter(Boolean).join(' · '))}${x.viaturas?' · '+esc(x.viaturas):''}</div><div class="mut" style="font-size:12px">Assunção ${svData(x.assuncao)} · ${x.efetivo} policial(is) · ${x.ocs} ocorrência(s)${x.ocsRascunho?' ('+x.ocsRascunho+' em rascunho)':''}${x.status==='ENCERRADO'?' · encerrado '+svData(x.enviadoEm):''}</div></div>${svSel(x.status)}</div>`).join('')+`</div>`).join('');};
+ if(SV_LISTA)mostra(SV_LISTA);
+ else RD2_CHAMA('p3Servicos',[SESS.t,SV_DIAS]).then(L=>{SV_LISTA=L;mostra(L)}).catch(e=>{const el=document.getElementById('sv-l');if(el)el.innerHTML='<div class="card crit">'+esc(/desconhecida/.test(e.message)?'Esta tela precisa do servidor v2.11. Instale a nova versão do Code.gs no Apps Script.':e.message)+'</div>'});
+}
+window.svAbre=function(cod){document.getElementById('main').innerHTML='<div class="card mut">Carregando o serviço '+esc(cod)+'…</div>';
+ RD2_CHAMA('p3Servico',[SESS.t,cod]).then(S=>{SV_ATUAL=S;svRelatorio(S);scrollTo(0,0)}).catch(e=>{document.getElementById('main').innerHTML='<div class="card crit">'+esc(e.message)+'</div><button class="b" onclick="SV_ATUAL=null;vServs()">Voltar</button>'})};
+function svRelatorio(S){
+ const lin=(r,v)=>v===''||v==null?'':`<div style="display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--ln);padding:6px 0"><span class="mut">${r}</span><b style="text-align:right">${v}</b></div>`;
+ const sec=(t,h)=>`<div class="card"><div style="font-size:17px;font-weight:700;margin-bottom:4px">${t}</div>${h}</div>`;
+ const tab=(cab,rows)=>rows.length?`<table style="width:100%"><tr>${cab.map(c=>`<th style="text-align:left">${c}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table>`:'<div class="mut">Nenhum.</div>';
+ const A=S.abord||{},ab=Object.keys(A).filter(k=>+A[k]);
+ let h=`<div class="noprint" style="display:flex;gap:8px;margin-bottom:10px"><button class="b" onclick="SV_ATUAL=null;vServs()">← Voltar à lista</button><button class="b" onclick="print()">Imprimir / PDF</button></div>`;
+ h+=sec(`${esc(S.cod)} · ${esc(S.equipe||'—')} ${svSel(S.status)}`,
+  lin('CPRP',esc(S.cprp||''))+lin('Pelotão',esc(S.pelotao||''))+lin('Modalidade',esc(S.modalidade||''))+lin('Tipo do serviço',esc(S.tipoSv==='OUTRO'?(S.tipoOutro||'OUTRO'):(S.tipoSv||'')))+lin('Operações',esc((S.operacoes||[]).join(', ')))+
+  lin('Assunção',svData(S.assuncao))+lin('Duração prevista',S.duracao?esc(S.duracao)+' h':'')+lin('Término',svData(S.fim))+lin('Viaturas',esc(S.viaturas||''))+lin('Motos',esc(S.motos||''))+lin('A pé',S.aPe?'Sim':'')+
+  lin('Área (POPM)',esc((S.areas||[]).map(a=>[a.b,a.c,a.a?'AIS '+a.a:''].filter(Boolean).join(' – ')).join(' · ')))+
+  lin('Enviado por',S.resp?svPol(S.resp)+' · '+esc(S.resp):'')+lin('Encerrado em',S.status==='ENCERRADO'?svData(S.enviadoEm):'')+lin('Nº do serviço na base',esc(S.idServico||''))+lin('Observações',esc(S.obs||'')));
+ h+=sec(`Efetivo (${(S.efetivo||[]).length})`,tab(['Policial','Matrícula','Função','Entrada / saída'],(S.efetivo||[]).map(e=>[svPol(e.m),esc(e.m),esc(e.f||''),esc([e.entrada?'entrou '+svData(e.entrada):'',e.saida?'saiu '+svData(e.saida)+(e.motivo?' ('+e.motivo+')':''):''].filter(Boolean).join(' · ')||'—')])));
+ h+=sec('Abordagens',ab.length?tab(['Item','Quantidade'],ab.map(k=>[esc(k),esc(A[k])])):`<div class="mut">${S.zeroOk?'Zero abordagens (confirmado pela equipe).':(S.status==='ENCERRADO'?'Sem abordagens.':'Ainda não preenchido (o relatório de abordagens sai no encerramento).')}</div>`);
+ const ocs=S.ocs||[];
+ h+=`<div style="margin:16px 2px 8px;font-size:18px;font-weight:700">Ocorrências (${ocs.length})</div>`;
+ h+=ocs.length?ocs.map((o,i)=>{
+  const it=[];
+  (o.armas||[]).forEach(x=>it.push(['Arma',esc([x.cls,x.tipo,x.cal,x.marca].filter(Boolean).join(' · '))+(x.raspada?' · numeração raspada':(x.num?' · nº '+esc(x.num):''))+(x.niaf?' · NIAF '+esc(x.niaf):'')]));
+  (o.mun||[]).forEach(x=>it.push(['Munição',esc((x.q||0)+' · cal. '+(x.cal||'—'))]));
+  (o.drogas||[]).forEach(x=>it.push(['Droga',esc([x.tipo,x.q?x.q+' unid.':'',x.g?x.g+' g':''].filter(Boolean).join(' · '))]));
+  (o.veic||[]).forEach(x=>it.push(['Veículo',esc([x.tipo,x.sit,x.modelo,x.placa?'placa '+x.placa:'',x.chassi?'chassi '+x.chassi:'',x.mot].filter(Boolean).join(' · '))]));
+  (o.cel||[]).forEach(x=>it.push(['Celular',esc([x.modelo,x.imei?'IMEI '+x.imei:''].filter(Boolean).join(' · '))]));
+  Object.keys(o.outros||{}).forEach(k=>{if(+o.outros[k])it.push(['Outros',esc(k+': '+o.outros[k])])});
+  const res={};(o.imp||[]).forEach(x=>{const r=x.res||'sem resultado';res[r]=(res[r]||0)+1});
+  const part=(o.part||[]).map(m=>svPol(m)+' <span class="mut" style="font-size:12px">'+esc(m)+'</span>').concat((o.apoio||[]).map(a=>svPol(a.m)+' <span class="mut" style="font-size:12px">'+esc(a.m)+(a.ent?' · entrou na equipe':' · apoio '+esc([a.eq].concat(a.pf||[]).filter(Boolean).join(' ')))+'</span>'));
+  return sec(`${i+1}. ${esc((o.naturezas||[]).join(', ')||(o.rel&&o.rel.tit)||'Sem natureza')} <span class="tag ${o.st==='Rascunho'?'t-r':'t-f'}" style="font-size:12px">${esc(o.st||'')}</span>`,
+   lin('Protocolo',o.prot?'Com protocolo':'Sem protocolo')+lin('MIKE',esc(o.mike||''))+lin('BOE',esc(o.boe||''))+lin('Data e hora do fato',svData(o.fato))+
+   lin('Local',esc([o.logr,o.bairro,o.cidade,o.ais?'AIS '+o.ais:''].filter(Boolean).join(' – ')))+lin('Delegacia',esc(o.deleg||''))+lin('Chegada / liberação na DP',esc([o.cheg,o.lib].filter(Boolean).join(' → ')))+
+   lin('Local da abordagem',esc(o.abord||''))+lin('Pessoas conduzidas',(o.imp||[]).length?esc(Object.entries(res).map(([r,q])=>q+' '+r).join(' · ')):'')+
+   (it.length?`<div style="margin-top:8px;font-weight:600">Material</div>`+tab(['Item','Descrição'],it.map(x=>[esc(x[0]),x[1]])):'')+
+   (part.length?`<div style="margin-top:8px;font-weight:600">Participantes (${part.length})</div><div style="font-size:14px">${part.join('<br>')}</div>`:'')+
+   ((o.arquivos||[]).length?`<div style="margin-top:8px;font-weight:600">Documentos (pasta A CONFERIR)</div>`+(o.arquivos||[]).map(x=>`<div style="font-size:14px"><a href="https://drive.google.com/file/d/${encodeURIComponent(x.id)}/view" target="_blank" rel="noopener">${esc(x.tipo+' · '+(x.nome||''))}</a></div>`).join(''):`<div class="mut" style="margin-top:8px">Nenhum documento anexado.</div>`)+
+   lin('Descrição',esc(o.desc||''))+lin('Observações',esc(o.obs||'')))}).join(''):'<div class="card mut">Nenhuma ocorrência registrada.</div>';
+ h+=`<div class="mut" style="font-size:12px;margin:8px 2px">Dados de identificação dos imputados (nome, mãe, RG, nascimento e nº do mandado) não aparecem nesta tela: confira no BOPM anexado.</div>`;
+ document.getElementById('main').innerHTML=h;
+}
 function vAcessos(){
  document.getElementById('main').innerHTML=`<div class="card"><div style="font-size:18px;font-weight:700">Gerar código de primeiro acesso</div><p class="mut">Para o policial que esqueceu a senha ou cujo CPF não confere com o Pecúlio. O código tem 6 números, vale por 3 dias e uma única vez. Passe só para o próprio policial.</p><div class="row"><div><label>Matrícula</label><input id="ac-m" data-ac autocomplete="off" placeholder="Nome ou 4 números da matrícula" onkeydown="if(event.key==='Enter')acGerar()"></div><button class="b pri" onclick="acGerar()">Gerar código</button></div><div id="ac-r"></div></div><div class="card" id="ac-gs"><div class="mut">Carregando os gestores…</div></div><div class="card" id="ac-res"><div class="mut">Carregando o resumo dos acessos…</div></div>`;
  gsCarrega();
@@ -966,7 +1022,7 @@ try{const x=JSON.parse(sessionStorage.getItem('rd2_aba')||'null');sessionStorage
   d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:99;border-radius:22px;padding:9px 16px;background:var(--gold);color:#1a1a1a;font:600 14px Barlow,system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35)';
   document.body.appendChild(d);setTimeout(()=>d.remove(),3000)}}catch(e){}
 </script>
-<script src="config.js?v=202612291037"></script>
+<script src="config.js?v=202612291539"></script>
 <script>window.RD2_API=window.RD2_API||'https://script.google.com/macros/s/AKfycbxPuHflFeCrYhfhALzwfR_w4l9WE39ZEZG_OeYf4u2fjPrwsW3hKD36cgTFk_BU3hwN/exec'</script>
 <script>
 if(window.top!==window)document.body.classList.add('emb');
