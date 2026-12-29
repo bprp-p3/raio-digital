@@ -133,6 +133,8 @@ input[type=date]::-webkit-date-and-time-value,input[type=datetime-local]::-webki
 @media print{.kt td:first-child,.kt th:first-child{position:static}}
 </style>
 <style>@media (max-width:820px){:root,:root[data-theme]{color-scheme:dark!important}}
+/* computador (CB LEMOS, 29/12/2026): todas as abas visíveis, quebrando em linhas, sem rolar para o lado */
+@media(min-width:821px){nav#nav{flex-wrap:wrap;overflow:visible;justify-content:center;row-gap:0;padding:2px 10px}nav#nav button{min-height:40px;padding:0 12px;font-size:14.5px}}
 @media(max-width:600px){
  #tg table,#tg tbody{display:block;width:100%;min-width:0}#tg tr:first-child{display:none}
  #tg tr{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));align-items:center;gap:6px 5px;padding:10px 2px;border-bottom:1px solid var(--ln)}
@@ -1081,7 +1083,7 @@ try{const x=JSON.parse(sessionStorage.getItem('rd2_aba')||'null');sessionStorage
   d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:99;border-radius:22px;padding:9px 16px;background:var(--gold);color:#1a1a1a;font:600 14px Barlow,system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35)';
   document.body.appendChild(d);setTimeout(()=>d.remove(),3000)}}catch(e){}
 </script>
-<script src="config.js?v=202612291942"></script>
+<script src="config.js?v=202612291955"></script>
 <script>window.RD2_API=window.RD2_API||'https://script.google.com/macros/s/AKfycbxPuHflFeCrYhfhALzwfR_w4l9WE39ZEZG_OeYf4u2fjPrwsW3hKD36cgTFk_BU3hwN/exec'</script>
 <script>
 if(window.top!==window)document.body.classList.add('emb');
