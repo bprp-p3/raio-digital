@@ -956,6 +956,54 @@ function vServs(){
  if(SV_LISTA)mostra(SV_LISTA);
  else RD2_CHAMA('p3Servicos',[SESS.t,SV_DIAS]).then(L=>{SV_LISTA=L;mostra(L)}).catch(e=>{const el=document.getElementById('sv-l');if(el)el.innerHTML='<div class="card crit">'+esc(/desconhecida/.test(e.message)?'Esta tela precisa do servidor v2.11. Instale a nova versão do Code.gs no Apps Script.':e.message)+'</div>'});
 }
+// v2.13 (CB LEMOS, 29/12/2026): edição direta pela P3, na tela da conferência (computador). Salva no servidor e regrava a base.
+let SV_ED=null;
+const SV_ABORD=['Bares','Escolas','Outros estabelecimentos','Pessoas','Veículos de passeio','Ônibus','Motos','Ciclomotores','Táxis','Bicicletas','Consultas'];
+const SV_LIS={armas:[['cls','Classificação'],['tipo','Tipo'],['cal','Calibre'],['marca','Marca'],['num','Nº de série'],['niaf','NIAF']],mun:[['cal','Calibre'],['q','Quantidade']],
+ drogas:[['tipo','Tipo'],['q','Unidades'],['g','Peso (g)']],veic:[['tipo','Tipo'],['sit','Situação'],['modelo','Modelo'],['placa','Placa'],['chassi','Chassi']],cel:[['modelo','Marca/modelo'],['imei','IMEI']]};
+const SV_LNOME={armas:'Armas',mun:'Munições',drogas:'Drogas',veic:'Veículos',cel:'Celulares'};
+window.svEdIni=function(){SV_ED=JSON.parse(JSON.stringify(SV_ATUAL));SV_ED.operacoes=SV_ED.operacoes||[];svEdTela()};
+function svPath(p){return p.split('.')}
+window.svSet=function(el){const k=svPath(el.dataset.p);let o=SV_ED;while(k.length>1){const c=k.shift();o=o[c]}let v=el.type==='checkbox'?el.checked:el.value;if(el.dataset.n==='1')v=v===''?'':+v;if(el.dataset.l==='1')v=v.split(/[,;|]/).map(x=>x.trim()).filter(Boolean);if(el.dataset.l==='2')v=v.split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean);o[k[0]]=v};
+window.svAdd=function(p,mod){const k=svPath(p);let o=SV_ED;k.forEach(c=>{o[c]=o[c]||[];o=o[c]});o.push(JSON.parse(mod));svEdTela()};
+window.svDel=function(p,i){const k=svPath(p);let o=SV_ED;k.forEach(c=>o=o[c]);o.splice(i,1);svEdTela()};
+function svEdTela(){const S=SV_ED,v=x=>esc(x==null?'':x);
+ const inp=(p,val,lab,tipo,extra)=>`<div style="flex:1;min-width:140px"><label style="font-size:12px">${lab}</label><input data-p="${p}" ${extra||''} type="${tipo||'text'}" value="${v(val)}" oninput="svSet(this)" style="width:100%;box-sizing:border-box"></div>`;
+ const dt=x=>String(x||'').slice(0,16);
+ const tabela=(p,arr,cols,modelo)=>`<table style="width:100%;margin-top:4px"><tr>${cols.map(c=>`<th style="text-align:left;font-size:12px">${c[1]}</th>`).join('')}<th></th></tr>${(arr||[]).map((x,i)=>`<tr>${cols.map(c=>`<td><input data-p="${p}.${i}.${c[0]}" value="${v(x[c[0]])}" oninput="svSet(this)" style="width:100%;box-sizing:border-box;min-width:60px"></td>`).join('')}<td><button class="b" onclick="svDel('${p}',${i})" title="Retirar">✕</button></td></tr>`).join('')}</table><button class="b" style="margin-top:4px" onclick='svAdd("${p}",${JSON.stringify(JSON.stringify(modelo))})'>+ Incluir</button>`;
+ const sec=(t,h)=>`<div class="card"><div style="font-size:17px;font-weight:700;margin-bottom:6px">${t}</div>${h}</div>`;
+ const row=h=>`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px">${h}</div>`;
+ let h=`<div class="crit" style="margin-bottom:10px"><b>Editando ${v(S.cod)}.</b> Mude o que precisar, escreva o motivo no fim da página e toque em <b>Salvar correção</b>.${S.status==='ENCERRADO'?' A base é atualizada na hora (mesmo nº '+v(S.idServico)+').':''}</div>`;
+ h+=sec('Dados do serviço',row(inp('equipe',S.equipe,'Equipe')+inp('cprp',S.cprp,'CPRP')+inp('pelotao',S.pelotao,'Pelotão')+inp('modalidade',S.modalidade,'Modalidade'))+
+  row(inp('assuncao',dt(S.assuncao),'Assunção','datetime-local')+inp('fim',dt(S.fim),'Término','datetime-local')+inp('duracao',S.duracao,'Duração prevista (h)','number','data-n="1"'))+
+  row(inp('viaturas',S.viaturas,'Viaturas (separe por vírgula)')+inp('motos',S.motos,'Motos')+`<div style="flex:1;min-width:140px"><label style="font-size:12px">Operações (separe por vírgula)</label><input data-p="operacoes" data-l="1" value="${v((S.operacoes||[]).join(', '))}" oninput="svSet(this)" style="width:100%;box-sizing:border-box"></div>`)+
+  row(inp('resp',S.resp,'Matrícula de quem enviou')+inp('obs',S.obs,'Observações')));
+ h+=sec(`Efetivo (${(S.efetivo||[]).length})`,`<table style="width:100%"><tr><th style="text-align:left">Matrícula</th><th style="text-align:left">Policial</th><th style="text-align:left">Função</th><th></th></tr>${(S.efetivo||[]).map((e,i)=>`<tr><td><input data-p="efetivo.${i}.m" value="${v(e.m)}" oninput="svSet(this)" style="width:110px"></td><td>${svPol(e.m)}</td><td><input data-p="efetivo.${i}.f" value="${v(e.f)}" oninput="svSet(this)" style="width:100%;box-sizing:border-box" list="sv-fun"></td><td><button class="b" onclick="svDel('efetivo',${i})">✕</button></td></tr>`).join('')}</table><datalist id="sv-fun"><option>Comandante</option><option>Motorista</option><option>Patrulheiro</option></datalist><button class="b" style="margin-top:4px" onclick='svAdd("efetivo","{\\"m\\":\\"\\",\\"f\\":\\"Patrulheiro\\"}")'>+ Incluir policial</button>`);
+ S.abord=S.abord||{};
+ h+=sec('Abordagens',`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px">${SV_ABORD.map(k=>`<div><label style="font-size:12px">${k}</label><input type="number" min="0" data-p="abord.${k}" data-n="1" value="${v(S.abord[k]||'')}" oninput="svSet(this)" style="width:100%;box-sizing:border-box"></div>`).join('')}</div>`);
+ (S.ocs||[]).forEach((o,n)=>{const P='ocs.'+n;
+  h+=sec(`Ocorrência ${n+1}`,
+   row(`<div style="flex:2;min-width:220px"><label style="font-size:12px">Naturezas (separe por |)</label><input data-p="${P}.naturezas" data-l="1" value="${v((o.naturezas||[]).join(' | '))}" oninput="svSet(this)" style="width:100%;box-sizing:border-box"></div><div style="min-width:130px;padding-top:18px"><label><input type="checkbox" data-p="${P}.prot" ${o.prot?'checked':''} onchange="svSet(this)"> Com protocolo</label></div>`)+
+   row(inp(P+'.mike',o.mike,'MIKE')+inp(P+'.boe',o.boe,'BOE')+inp(P+'.fato',dt(o.fato),'Data e hora do fato','datetime-local'))+
+   row(inp(P+'.logr',o.logr,'Logradouro')+inp(P+'.bairro',o.bairro,'Bairro')+inp(P+'.cidade',o.cidade,'Município')+inp(P+'.ais',o.ais,'AIS'))+
+   row(inp(P+'.deleg',o.deleg,'Delegacia')+inp(P+'.cheg',o.cheg,'Chegada na DP (hh:mm)')+inp(P+'.lib',o.lib,'Liberação (hh:mm)')+inp(P+'.abord',o.abord,'Local da abordagem'))+
+   ((o.imp||[]).length?`<div style="font-weight:600;margin-top:6px">Pessoas conduzidas: resultado</div>`+row((o.imp||[]).map((x,i)=>inp(`${P}.imp.${i}.res`,x.res,'Pessoa '+(i+1)+' (APFD, TCO, MANDADO…)')).join('')):'')+
+   Object.keys(SV_LIS).map(L=>`<div style="font-weight:600;margin-top:8px">${SV_LNOME[L]}</div>`+tabela(P+'.'+L,o[L],SV_LIS[L],Object.fromEntries(SV_LIS[L].map(c=>[c[0],''])))).join('')+
+   `<div style="margin-top:8px"><label style="font-size:12px">Participantes (matrículas, separe por espaço ou vírgula)</label><input data-p="${P}.part" data-l="2" value="${v((o.part||[]).join(' '))}" oninput="svSet(this)" style="width:100%;box-sizing:border-box"></div>`+
+   row(inp(P+'.desc',o.desc,'Descrição')+inp(P+'.obs',o.obs,'Observações')))});
+ h+=`<div class="card" style="border-left:4px solid var(--gold)"><label>Motivo da correção</label><textarea id="sv-mot2" rows="2" style="width:100%;font:inherit" placeholder="Ex.: calibre da arma errado; faltou um policial no efetivo"></textarea>
+  <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="b pri" onclick="svSalvar(this)">Salvar correção</button><button class="b" onclick="SV_ED=null;svRelatorio(SV_ATUAL)">Cancelar</button></div><div id="sv-em2"></div>
+  <div class="mut" style="font-size:12px;margin-top:6px">Nome, mãe, RG e nascimento dos imputados não aparecem aqui e não mudam. Para incluir ou retirar pessoa conduzida ou ocorrência, use "Corrigir pelo app".</div></div>`;
+ document.getElementById('main').innerHTML=h;scrollTo(0,0)}
+window.svSalvar=function(b){const m=(document.getElementById('sv-mot2')||{}).value||'',o=document.getElementById('sv-em2');
+ if(m.trim().length<5){o.innerHTML='<div class="crit" style="margin-top:8px">Escreva o motivo da correção.</div>';return}
+ const E=JSON.parse(JSON.stringify(SV_ED));(E.ocs||[]).forEach(x=>{['armas','mun','drogas','veic','cel'].forEach(L=>{x[L]=(x[L]||[]).filter(r=>Object.values(r).some(v=>String(v||'').trim()))});(x.mun||[]).forEach(r=>{if(r.q!=='')r.q=+r.q||r.q});(x.drogas||[]).forEach(r=>{['q','g'].forEach(k=>{if(r[k]!==''&&r[k]!=null)r[k]=+String(r[k]).replace(',','.')||r[k]})})});
+ b.disabled=true;b.textContent='Salvando…';
+ RD2_CHAMA('p3SalvarServico',[SESS.t,SV_ATUAL.cod,E,m,SV_ATUAL.versao]).then(r=>{SV_LISTA=null;
+  if(r.semMudanca){o.innerHTML='<div class="mut" style="margin-top:8px">Nada foi alterado.</div>';b.disabled=false;b.textContent='Salvar correção';return}
+  return RD2_CHAMA('p3Servico',[SESS.t,SV_ATUAL.cod]).then(S=>{SV_ATUAL=S;SV_ED=null;svRelatorio(S);scrollTo(0,0);
+   const d=document.createElement('div');d.className='card';d.style.borderLeft='4px solid #1f7a3a';d.innerHTML='<b>Correção salva.</b> '+esc(r.campos.length+' alteração(ões): '+r.campos.join('; '));document.getElementById('main').prepend(d)})})
+  .catch(e=>{b.disabled=false;b.textContent='Salvar correção';o.innerHTML='<div class="crit" style="margin-top:8px">'+esc(/desconhecida/.test(e.message)?'Precisa do servidor v2.13. Instale a nova versão do Code.gs.':e.message)+'</div>'})};
 window.svEditar=function(){const S=SV_ATUAL,el=document.getElementById('sv-ed');if(!S||!el)return;
  if(S.status!=='ENCERRADO'){parent.p3AbrirServico&&parent.p3AbrirServico(S.cod);return}
  el.innerHTML=`<div class="card" style="border-left:4px solid var(--gold)"><b>Editar o serviço ${esc(S.cod)}</b><p class="mut" style="margin:6px 0">O serviço é <b>reaberto</b> e abre no Raio Digital 2.0, com todas as telas do app. Corrija o que precisar e toque em <b>Encerrar serviço</b> de novo: a base é atualizada (mesmo nº ${esc(S.idServico||'SRV')}) e a correção fica registrada na auditoria.</p><label>Motivo da correção</label><textarea id="sv-mot" rows="2" style="width:100%;font:inherit" placeholder="Ex.: calibre da arma errado; faltou um policial no efetivo"></textarea><div style="display:flex;gap:8px;margin-top:8px"><button class="b pri" onclick="svReabre()">Reabrir e editar</button><button class="b" onclick="document.getElementById('sv-ed').innerHTML=''">Cancelar</button></div><div id="sv-em"></div></div>`};
@@ -971,8 +1019,9 @@ function svRelatorio(S){
  const sec=(t,h)=>`<div class="card"><div style="font-size:17px;font-weight:700;margin-bottom:4px">${t}</div>${h}</div>`;
  const tab=(cab,rows)=>rows.length?`<table style="width:100%"><tr>${cab.map(c=>`<th style="text-align:left">${c}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table>`:'<div class="mut">Nenhum.</div>';
  const A=S.abord||{},ab=Object.keys(A).filter(k=>+A[k]);
- let h=`<div class="noprint" style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap"><button class="b" onclick="SV_ATUAL=null;vServs()">← Voltar à lista</button><button class="b" onclick="print()">Imprimir / PDF</button><button class="b pri" onclick="svEditar()">✏️ ${S.status==='ENCERRADO'?'Editar serviço':'Abrir no app'}</button></div><div id="sv-ed" class="noprint"></div>`;
+ let h=`<div class="noprint" style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap"><button class="b" onclick="SV_ATUAL=null;vServs()">← Voltar à lista</button><button class="b" onclick="print()">Imprimir / PDF</button><button class="b pri" onclick="svEdIni()">✏️ Editar aqui</button><button class="b" onclick="svEditar()">${S.status==='ENCERRADO'?'Corrigir pelo app':'Abrir no app'}</button></div><div id="sv-ed" class="noprint"></div>`;
  if(S.reaberto)h+=`<div class="crit" style="margin-bottom:10px">Reaberto para correção por ${svPol(S.reaberto.por)} em ${svData(S.reaberto.ts)}: ${esc(S.reaberto.motivo||'')}. Encerre de novo no app para atualizar a base.</div>`;
+ if((S.edicoes||[]).length)h+=`<div class="mut" style="font-size:12px;margin-bottom:10px">Editado pela P3 ${S.edicoes.length}x · última: ${svData(S.edicoes[S.edicoes.length-1].ts)} (${esc(S.edicoes[S.edicoes.length-1].motivo||'')})</div>`;
  if((S.reaberturas||[]).length&&!S.reaberto)h+=`<div class="mut" style="font-size:12px;margin-bottom:10px">Corrigido pela P3 ${S.reaberturas.length}x · último em ${svData(S.corrigidoEm||'')}</div>`;
  h+=sec(`${esc(S.cod)} · ${esc(S.equipe||'—')} ${svSel(S.status)}`,
   lin('CPRP',esc(S.cprp||''))+lin('Pelotão',esc(S.pelotao||''))+lin('Modalidade',esc(S.modalidade||''))+lin('Tipo do serviço',esc(S.tipoSv==='OUTRO'?(S.tipoOutro||'OUTRO'):(S.tipoSv||'')))+lin('Operações',esc((S.operacoes||[]).join(', ')))+
@@ -1032,7 +1081,7 @@ try{const x=JSON.parse(sessionStorage.getItem('rd2_aba')||'null');sessionStorage
   d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:99;border-radius:22px;padding:9px 16px;background:var(--gold);color:#1a1a1a;font:600 14px Barlow,system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35)';
   document.body.appendChild(d);setTimeout(()=>d.remove(),3000)}}catch(e){}
 </script>
-<script src="../config.js?v=202612291630"></script>
+<script src="../config.js?v=202612291640"></script>
 <script>window.RD2_API=window.RD2_API||'https://script.google.com/macros/s/AKfycbxPuHflFeCrYhfhALzwfR_w4l9WE39ZEZG_OeYf4u2fjPrwsW3hKD36cgTFk_BU3hwN/exec'</script>
 <script>
 if(window.top!==window)document.body.classList.add('emb');
