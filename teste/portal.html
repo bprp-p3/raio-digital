@@ -943,7 +943,7 @@ function vConfP(){
 let SV_DIAS=15,SV_LISTA=null,SV_ATUAL=null;
 const svData=v=>{v=String(v||'');if(!v)return '—';const d=v.slice(0,10).split('-');return d.length===3?(d[2]+'/'+d[1]+'/'+d[0]+(v.length>11?' '+v.slice(11,16):'')):v};
 const svPol=m=>{const p=CAD[m];return p?esc((p.g?p.g+' ':'')+p.n):'<span class="crit" style="padding:0 4px">fora do cadastro</span>'};
-const svSel=st=>`<span style="flex:none;white-space:nowrap;display:inline-block;padding:2px 8px;border-radius:4px;font:700 11px Barlow,system-ui,sans-serif;letter-spacing:.05em;${st==='ENCERRADO'?'background:#1f7a3a;color:#fff':'background:var(--gold);color:#1a1a1a'}">${st}</span>`;
+const svSel=st=>`<span style="flex:none;white-space:nowrap;display:inline-block;padding:2px 8px;border-radius:4px;font:700 11px Barlow,system-ui,sans-serif;letter-spacing:.05em;${st==='ENCERRADO'?'background:#1f7a3a;color:#fff':(st==='REABERTO'?'background:#b5121b;color:#fff':'background:var(--gold);color:#1a1a1a')}">${st}</span>`;
 function vServs(){
  if(SV_ATUAL)return svRelatorio(SV_ATUAL);
  const m=document.getElementById('main');
@@ -956,6 +956,14 @@ function vServs(){
  if(SV_LISTA)mostra(SV_LISTA);
  else RD2_CHAMA('p3Servicos',[SESS.t,SV_DIAS]).then(L=>{SV_LISTA=L;mostra(L)}).catch(e=>{const el=document.getElementById('sv-l');if(el)el.innerHTML='<div class="card crit">'+esc(/desconhecida/.test(e.message)?'Esta tela precisa do servidor v2.11. Instale a nova versão do Code.gs no Apps Script.':e.message)+'</div>'});
 }
+window.svEditar=function(){const S=SV_ATUAL,el=document.getElementById('sv-ed');if(!S||!el)return;
+ if(S.status!=='ENCERRADO'){parent.p3AbrirServico&&parent.p3AbrirServico(S.cod);return}
+ el.innerHTML=`<div class="card" style="border-left:4px solid var(--gold)"><b>Editar o serviço ${esc(S.cod)}</b><p class="mut" style="margin:6px 0">O serviço é <b>reaberto</b> e abre no Raio Digital 2.0, com todas as telas do app. Corrija o que precisar e toque em <b>Encerrar serviço</b> de novo: a base é atualizada (mesmo nº ${esc(S.idServico||'SRV')}) e a correção fica registrada na auditoria.</p><label>Motivo da correção</label><textarea id="sv-mot" rows="2" style="width:100%;font:inherit" placeholder="Ex.: calibre da arma errado; faltou um policial no efetivo"></textarea><div style="display:flex;gap:8px;margin-top:8px"><button class="b pri" onclick="svReabre()">Reabrir e editar</button><button class="b" onclick="document.getElementById('sv-ed').innerHTML=''">Cancelar</button></div><div id="sv-em"></div></div>`};
+window.svReabre=function(){const S=SV_ATUAL,m=(document.getElementById('sv-mot')||{}).value||'',o=document.getElementById('sv-em');
+ if(m.trim().length<5){o.innerHTML='<div class="crit" style="margin-top:8px">Escreva o motivo da correção.</div>';return}
+ o.innerHTML='<div class="mut" style="margin-top:8px">Reabrindo…</div>';
+ RD2_CHAMA('p3ReabrirServico',[SESS.t,S.cod,m]).then(()=>{SV_LISTA=null;parent.p3AbrirServico&&parent.p3AbrirServico(S.cod)})
+  .catch(e=>{o.innerHTML='<div class="crit" style="margin-top:8px">'+esc(/desconhecida/.test(e.message)?'Precisa do servidor v2.12. Instale a nova versão do Code.gs.':e.message)+'</div>'})};
 window.svAbre=function(cod){document.getElementById('main').innerHTML='<div class="card mut">Carregando o serviço '+esc(cod)+'…</div>';
  RD2_CHAMA('p3Servico',[SESS.t,cod]).then(S=>{SV_ATUAL=S;svRelatorio(S);scrollTo(0,0)}).catch(e=>{document.getElementById('main').innerHTML='<div class="card crit">'+esc(e.message)+'</div><button class="b" onclick="SV_ATUAL=null;vServs()">Voltar</button>'})};
 function svRelatorio(S){
@@ -963,7 +971,9 @@ function svRelatorio(S){
  const sec=(t,h)=>`<div class="card"><div style="font-size:17px;font-weight:700;margin-bottom:4px">${t}</div>${h}</div>`;
  const tab=(cab,rows)=>rows.length?`<table style="width:100%"><tr>${cab.map(c=>`<th style="text-align:left">${c}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table>`:'<div class="mut">Nenhum.</div>';
  const A=S.abord||{},ab=Object.keys(A).filter(k=>+A[k]);
- let h=`<div class="noprint" style="display:flex;gap:8px;margin-bottom:10px"><button class="b" onclick="SV_ATUAL=null;vServs()">← Voltar à lista</button><button class="b" onclick="print()">Imprimir / PDF</button></div>`;
+ let h=`<div class="noprint" style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap"><button class="b" onclick="SV_ATUAL=null;vServs()">← Voltar à lista</button><button class="b" onclick="print()">Imprimir / PDF</button><button class="b pri" onclick="svEditar()">✏️ ${S.status==='ENCERRADO'?'Editar serviço':'Abrir no app'}</button></div><div id="sv-ed" class="noprint"></div>`;
+ if(S.reaberto)h+=`<div class="crit" style="margin-bottom:10px">Reaberto para correção por ${svPol(S.reaberto.por)} em ${svData(S.reaberto.ts)}: ${esc(S.reaberto.motivo||'')}. Encerre de novo no app para atualizar a base.</div>`;
+ if((S.reaberturas||[]).length&&!S.reaberto)h+=`<div class="mut" style="font-size:12px;margin-bottom:10px">Corrigido pela P3 ${S.reaberturas.length}x · último em ${svData(S.corrigidoEm||'')}</div>`;
  h+=sec(`${esc(S.cod)} · ${esc(S.equipe||'—')} ${svSel(S.status)}`,
   lin('CPRP',esc(S.cprp||''))+lin('Pelotão',esc(S.pelotao||''))+lin('Modalidade',esc(S.modalidade||''))+lin('Tipo do serviço',esc(S.tipoSv==='OUTRO'?(S.tipoOutro||'OUTRO'):(S.tipoSv||'')))+lin('Operações',esc((S.operacoes||[]).join(', ')))+
   lin('Assunção',svData(S.assuncao))+lin('Duração prevista',S.duracao?esc(S.duracao)+' h':'')+lin('Término',svData(S.fim))+lin('Viaturas',esc(S.viaturas||''))+lin('Motos',esc(S.motos||''))+lin('A pé',S.aPe?'Sim':'')+
@@ -1022,7 +1032,7 @@ try{const x=JSON.parse(sessionStorage.getItem('rd2_aba')||'null');sessionStorage
   d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:99;border-radius:22px;padding:9px 16px;background:var(--gold);color:#1a1a1a;font:600 14px Barlow,system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35)';
   document.body.appendChild(d);setTimeout(()=>d.remove(),3000)}}catch(e){}
 </script>
-<script src="../config.js?v=202612291545"></script>
+<script src="../config.js?v=202612291630"></script>
 <script>window.RD2_API=window.RD2_API||'https://script.google.com/macros/s/AKfycbxPuHflFeCrYhfhALzwfR_w4l9WE39ZEZG_OeYf4u2fjPrwsW3hKD36cgTFk_BU3hwN/exec'</script>
 <script>
 if(window.top!==window)document.body.classList.add('emb');
